@@ -6,11 +6,11 @@ Samsung PRISM XR Hackathon 2026 · Track 03 "Path Finder: Trajectory Estimation 
 Team **Thapar_FiveBlindSeconds** · Thapar Institute of Engineering & Technology, Patiala
 Suryansh Singh · Sudiksha Sharma · Arpit Kumar · Vishwas Sethi
 
-**[▶ Live demo — run main.py in your browser (no install)](https://codedbysuryansh.github.io/Thapar_FiveBlindSeconds/)**
+**[▶ Live interactive demo — Five Blind Seconds v1.2.0 (no install)](https://codedbysuryansh.github.io/Thapar_FiveBlindSeconds/)**
 
 **Versions.** We submitted version 1.1.0 on 22 Nov 2026 (`src/main.py` SHA-256 `c401d784…44e2`); the git tag
 [`v1.1.0`](https://github.com/codedbysuryansh/Thapar_FiveBlindSeconds/tree/v1.1.0) marks the repository as it stood at the deadline,
-and the live demo runs that `main.py` byte for byte. Version 1.2.0 (1 Dec), which this page describes, came after the deadline;
+while Version 1.2.0 (1 Dec), which this page, the presentation, and the live interactive demo showcase, came after the deadline;
 the tables in [`src/README.md`](src/README.md) keep 1.1.0 beside it.
 
 ---

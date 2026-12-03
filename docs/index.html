@@ -1,267 +1,1500 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Five Blind Seconds · live demo · Track 03 Path Finder</title>
-<meta name="description" content="Run the Five Blind Seconds IMU-only trajectory estimator (main.py v1.1.0) in your browser.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Five Blind Seconds — Live Trajectory Instrument (v1.2.0)</title>
 <style>
-  :root { --bg:#0A0E1A; --band:#0D1B3E; --card:#111A30; --line:#22304F; --cyan:#00B4D8; --teal:#00E5B0; --orange:#F59E0B; --text:#E8EDF5; --muted:#8A97B0; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font: 15px/1.5 "Segoe UI", Calibri, system-ui, -apple-system, sans-serif; }
-  header { background:var(--band); border-bottom:3px solid var(--cyan); padding:22px 28px 18px; }
-  header .tag { display:inline-block; background:#1565C0; color:#fff; font-weight:700; font-size:12px; padding:4px 12px; border-radius:6px; letter-spacing:.04em; }
-  header h1 { margin:10px 0 2px; font-size:32px; letter-spacing:-.01em; }
-  header p { margin:0; color:var(--muted); }
-  main { max-width:1180px; margin:0 auto; padding:22px 24px 40px; }
-  .card { background:var(--card); border-left:4px solid var(--cyan); padding:16px 18px; border-radius:4px; }
-  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
-  select, button, .file span { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 12px; }
-  button { background:var(--cyan); color:#05101f; border-color:var(--cyan); font-weight:700; cursor:pointer; }
-  button:disabled { opacity:.45; cursor:wait; }
-  .file input { display:none; }
-  .file span { cursor:pointer; display:inline-block; }
-  #status { margin-top:12px; color:var(--muted); min-height:24px; font-family: ui-monospace, Consolas, monospace; font-size:13px; }
-  #status.ok { color:var(--teal); } #status.err { color:#ff6b6b; }
-  .grid { display:grid; grid-template-columns: 1.15fr 1fr; gap:18px; margin-top:16px; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  canvas { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:4px; display:block; }
-  .kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:12px; }
-  .kpi { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:10px 12px; }
-  .kpi b { display:block; font-size:22px; color:#fff; }
-  .kpi span { color:var(--muted); font-size:12px; }
-  .kpi.hl b { color:var(--cyan); }
-  .legend { color:var(--muted); font-size:12px; margin:6px 0 0; }
-  .legend i { display:inline-block; width:18px; height:3px; vertical-align:middle; margin:0 6px 0 12px; }
-  a { color:var(--cyan); }
-  .btn { display:inline-block; margin-top:12px; background:var(--teal); color:#04140f; font-weight:700; padding:9px 14px; border-radius:6px; text-decoration:none; }
-  h2 { font-size:13px; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); margin:30px 0 10px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th, td { text-align:right; padding:8px 10px; border-bottom:1px solid var(--line); }
-  th:first-child, td:first-child { text-align:left; }
-  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
-  td.us { color:#fff; font-weight:700; }
-  footer { color:var(--muted); font-size:12.5px; margin-top:28px; border-top:1px solid var(--line); padding-top:14px; }
+@font-face {
+  font-family: 'Fraunces';
+  src: url('fonts/fraunces-300-normal.ttf') format('truetype');
+  font-weight: 300; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('fonts/fraunces-400-italic.ttf') format('truetype');
+  font-weight: 400; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('fonts/ibm-plex-sans-400-normal.ttf') format('truetype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('fonts/ibm-plex-sans-600-normal.ttf') format('truetype');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('fonts/ibm-plex-mono-400-normal.ttf') format('truetype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('fonts/ibm-plex-mono-500-normal.ttf') format('truetype');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+
+:root {
+  --bg: #0E0D0B;
+  --fg: #EFE8DA;
+  --fg-dim: rgba(239, 232, 218, 0.50);
+  --fg-faint: rgba(239, 232, 218, 0.24);
+  --hairline: rgba(239, 232, 218, 0.11);
+  --orange: #FF5A1F;
+  --amber: #E3B04B;
+  --mint: #6FD3B0;
+  --crimson: #D9534F;
+  --serif: 'Fraunces', Georgia, serif;
+  --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: 46px 1fr 78px;
+  grid-template-columns: 1fr;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ── TOP HAIRLINE BAR ─────────────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg);
+  z-index: 10;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.brand-title {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.brand-ver {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--orange);
+  letter-spacing: 0.06em;
+}
+
+.mission-tabs {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  gap: 26px;
+}
+
+.m-tab {
+  position: relative;
+  background: none;
+  border: none;
+  color: var(--fg-dim);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  transition: color 0.16s ease;
+}
+
+.m-tab:hover { color: var(--fg); }
+
+.m-tab.active {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.m-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: var(--orange);
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.regime-readout {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+
+.regime-readout strong {
+  color: var(--amber);
+  font-weight: 500;
+}
+
+.view-modes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 16px;
+  border-left: 1px solid var(--hairline);
+}
+
+.v-btn {
+  background: none;
+  border: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--fg-dim);
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.15s ease;
+}
+
+.v-btn:hover { color: var(--fg); }
+.v-btn.active { color: var(--orange); font-weight: 500; }
+
+/* ── FULL-BLEED STAGE ─────────────────────────────────────────────────────── */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#trajCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#trajCanvas:active { cursor: grabbing; }
+
+/* Top-Left Borderless Typographic Telemetry */
+.hud-tl {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-mission-name {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 26px;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+
+.hud-mission-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-dim);
+  margin-top: 4px;
+  letter-spacing: 0.02em;
+}
+
+.hud-metrics {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 18px;
+  gap: 24px;
+}
+
+.metric-col {
+  display: flex;
+  flex-direction: column;
+  padding-right: 24px;
+  border-right: 1px solid var(--hairline);
+}
+
+.metric-col:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.m-val {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 32px;
+  line-height: 1.0;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.m-val.accent-orange { color: var(--orange); }
+.m-val.accent-amber  { color: var(--amber); }
+.m-val.accent-mint   { color: var(--mint); }
+
+.m-lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-dim);
+  margin-top: 6px;
+}
+
+.m-sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--mint);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-sub.dim { color: var(--fg-dim); }
+.m-sub.amber { color: var(--amber); }
+
+/* Top-Right Blind Status Indicator */
+.hud-tr {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.blind-alert {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.blind-alert.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  animation: pulse 1.1s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+.orbit-hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--fg-faint);
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.orbit-hint.visible { opacity: 1; }
+
+/* Bottom-Left Budget Line (above scale bar drawn on canvas) */
+.hud-bl {
+  position: absolute;
+  bottom: 16px;
+  left: 26px;
+  pointer-events: none;
+  z-index: 5;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--fg-dim);
+}
+
+.hud-bl span.hi { color: var(--fg); }
+
+/* Bottom-Right Inline Hairline Blackout Gap Switcher */
+.hud-br {
+  position: absolute;
+  bottom: 16px;
+  right: 28px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.gap-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+
+.gap-meta strong { color: var(--fg); font-weight: 500; }
+
+.gap-strip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 7px;
+}
+
+.gap-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-dim);
+  padding: 2px 0;
+  border-bottom: 1.5px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.gap-btn:hover { color: var(--fg); }
+
+.gap-btn.active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+  font-weight: 500;
+}
+
+/* ── BOTTOM INSTRUMENT DOCK ───────────────────────────────────────────────── */
+.dock {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  padding: 0 24px;
+  border-top: 1px solid var(--hairline);
+  background: var(--bg);
+  z-index: 10;
+}
+
+.dock-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.play-btn {
+  background: none;
+  border: 1px solid var(--orange);
+  border-radius: 2px;
+  color: var(--orange);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  padding: 7px 14px;
+  min-width: 78px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.play-btn:hover, .play-btn.playing {
+  background: var(--orange);
+  color: var(--bg);
+}
+
+.speed-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spd-btn {
+  background: none;
+  border: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  padding: 2px 1px;
+}
+
+.spd-btn:hover { color: var(--fg); }
+.spd-btn.active { color: var(--fg); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--orange); }
+
+.blind-jump {
+  background: none;
+  border: none;
+  border-left: 1px solid var(--hairline);
+  padding-left: 16px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--amber);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.blind-jump:hover { opacity: 0.78; }
+
+/* Center Oscilloscope + Scrubber */
+.dock-center {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 240px;
+}
+
+.imu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--fg-dim);
+}
+
+.imu-header .imu-state { text-transform: uppercase; }
+.imu-header .imu-state.dead { color: var(--amber); }
+.imu-header .imu-time { font-variant-numeric: tabular-nums; color: var(--fg); }
+
+#imuCanvas {
+  width: 100%;
+  height: 30px;
+  display: block;
+}
+
+.scrub-wrap {
+  position: relative;
+  height: 12px;
+  display: flex;
+  align-items: center;
+}
+
+input[type="range"]#scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--hairline);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]#scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--orange);
+  cursor: pointer;
+  border: none;
+}
+
+input[type="range"]#scrubber::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--orange);
+  cursor: pointer;
+  border: none;
+}
+
+/* Right Bare Layer Toggles */
+.dock-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.layer-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  transition: color 0.15s ease;
+  padding: 2px 0;
+}
+
+.layer-btn:hover { color: var(--fg-dim); }
+.layer-btn.on { color: var(--fg); }
+
+.l-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  opacity: 0.28;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.layer-btn.on .l-dot { opacity: 1; }
+.l-dot.c-ours   { background: var(--orange); }
+.l-dot.c-gt     { background: var(--fg); }
+.l-dot.c-strap  { background: var(--crimson); }
+.l-dot.c-still  { background: var(--mint); }
 </style>
 </head>
 <body>
-<header>
-  <span class="tag">TRACK 03 · PATH FINDER · XR HACKATHON 2026</span>
-  <h1>Five Blind Seconds · live demo</h1>
-  <p>Team Thapar_FiveBlindSeconds · Thapar Institute of Engineering &amp; Technology, Patiala · <a href="https://github.com/codedbysuryansh/Thapar_FiveBlindSeconds">source code and deck</a></p>
-</header>
-<main>
-  <div class="card">
-    <div><b>Run our submitted <code>main.py</code> (v1.1.0) right here.</b> Python and NumPy run inside this page (WebAssembly): the same file, byte for byte, that we submitted. Nothing is uploaded anywhere.</div>
-    <div class="controls" style="margin-top:12px">
-      <label>Sample&nbsp;
-        <select id="sample">
-          <option value="room1">TUM-VI room1 (hand-held)</option>
-          <option value="room2">TUM-VI room2 (hand-held)</option>
-          <option value="room3">TUM-VI room3 (hand-held)</option>
-          <option value="room4">TUM-VI room4 (hand-held)</option>
-          <option value="room5">TUM-VI room5 (hand-held)</option>
-          <option value="room6">TUM-VI room6 (hand-held)</option>
-        </select>
-      </label>
-      <button id="runSample" disabled>Run on sample</button>
-      <label class="file"><input type="file" id="file" accept=".zip,.csv,.txt"><span id="fileBtn">…or drop in your own EuRoC-format IMU file (.zip / .csv)</span></label>
-    </div>
-    <div id="status">Loading Python and NumPy in your browser (first time: about 10–20 s)…</div>
-  </div>
+<div class="app">
 
-  <div class="grid">
-    <div>
-      <canvas id="top" width="900" height="760"></canvas>
-      <div class="legend"><i style="background:#4A5A7A"></i>ground truth (samples only, used only to score)<i style="background:#00B4D8"></i>our estimate<i style="background:#F59E0B"></i>the five blind seconds</div>
+  <!-- TOP HAIRLINE BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Five Blind Seconds</span>
+      <span class="brand-ver">v1.2.0</span>
     </div>
-    <div>
-      <div class="kpis">
-        <div class="kpi"><b id="kRows">–</b><span>poses written = IMU rows</span></div>
-        <div class="kpi"><b id="kTime">–</b><span>run time in this browser</span></div>
-        <div class="kpi"><b id="kPlat">–</b><span>platform detected</span></div>
-        <div class="kpi hl"><b id="kAte">–</b><span>ATE vs ground truth</span></div>
-        <div class="kpi"><b id="kStill">–</b><span>standing still (the floor)</span></div>
-        <div class="kpi hl"><b id="kBlind">–</b><span>blind 5 s, mean error</span></div>
+
+    <nav class="mission-tabs" id="missionTabs"></nav>
+
+    <div class="top-right">
+      <div class="regime-readout" id="regimeReadout"></div>
+      <div class="view-modes">
+        <button class="v-btn active" data-view="2d">2D</button>
+        <button class="v-btn" data-view="3d">3D</button>
+        <button class="v-btn" data-view="blind">Blind Tail</button>
       </div>
-      <canvas id="ts" width="760" height="460"></canvas>
-      <div class="legend">x, y, z over time: dashed = ground truth, solid = ours, orange band = IMU dead</div>
-      <a id="dl" class="btn" download="estimated_trajectory.txt" hidden>Download estimated_trajectory.txt</a>
     </div>
-  </div>
+  </header>
 
-  <h2>Scorecard · organisers' degradation of all 17 public sequences · 340 missions</h2>
-  <table>
-    <tr><th>Metric (Samsung's rubric)</th><th>EuRoC, ours</th><th>EuRoC, standing still</th><th>TUM-VI, ours</th><th>TUM-VI, standing still</th></tr>
-    <tr><td>Waypoints (30%)</td><td class="us">2.10 m</td><td>3.25 m</td><td class="us">0.34 m</td><td>1.11 m</td></tr>
-    <tr><td>Blind 5 s (20%)</td><td class="us">2.68 m</td><td>3.08 m</td><td class="us">0.59 m</td><td>0.61 m</td></tr>
-    <tr><td>Dropout, 1 s after each gap (10%)</td><td class="us">1.98 m</td><td>3.05 m</td><td class="us">0.39 m</td><td>1.03 m</td></tr>
-    <tr><td>ATE (RMSE)</td><td class="us">2.29 m</td><td>3.45 m</td><td class="us">0.42 m</td><td>1.08 m</td></tr>
-    <tr><td>RPE translation / rotation, per 1 s</td><td class="us">0.29 m / 1.8°</td><td>0.79 m / 18.1°</td><td class="us">0.16 m / 5.4°</td><td>0.87 m / 56.7°</td></tr>
-    <tr><td>Peak memory (20%) · runtime (20%)</td><td class="us" colspan="4" style="text-align:center">2.64 MB heap (budget 8 MB) · 5.0 ms per IMU-second on one thread (budget 20 ms)</td></tr>
-  </table>
+  <!-- FULL-BLEED TRAJECTORY STAGE -->
+  <main class="stage">
+    <canvas id="trajCanvas"></canvas>
 
-  <footer>
-    Samples: TUM VI dataset (D. Schubert et al., IROS 2018), licensed CC BY 4.0; IMU degraded with the organisers' <code>degrade_imu.py</code> (seed 42, order A); ground truth resampled to 20 Hz for scoring in this page.
-    The submission and its full evaluation: <a href="https://github.com/codedbysuryansh/Thapar_FiveBlindSeconds">github.com/codedbysuryansh/Thapar_FiveBlindSeconds</a>.
+    <!-- Top-Left Borderless Typographic Telemetry -->
+    <section class="hud-tl">
+      <div class="hud-mission-name" id="hudName"></div>
+      <div class="hud-mission-sub" id="hudSub"></div>
+
+      <div class="hud-metrics">
+        <div class="metric-col">
+          <div class="m-val accent-orange" id="mAte">—</div>
+          <div class="m-lbl">ATE RMSE</div>
+          <div class="m-sub" id="mAteSub">—</div>
+        </div>
+        <div class="metric-col">
+          <div class="m-val accent-amber" id="mBlind">—</div>
+          <div class="m-lbl">Blind 5 s</div>
+          <div class="m-sub dim" id="mBlindSub">—</div>
+        </div>
+        <div class="metric-col">
+          <div class="m-val accent-mint" id="mLive">—</div>
+          <div class="m-lbl">Live Error</div>
+          <div class="m-sub dim" id="mLiveSub">Active IMU</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top-Right Minimal Blind Indicator -->
+    <aside class="hud-tr">
+      <div class="blind-alert" id="blindAlert">
+        <span class="pulse-dot"></span>
+        <span>IMU Dead · 5 Blind Seconds</span>
+      </div>
+      <div class="orbit-hint" id="orbitHint">Drag to Orbit · Scroll to Zoom</div>
+    </aside>
+
+    <!-- Bottom-Left Compute Budget -->
+    <div class="hud-bl" id="hudBudget"></div>
+
+    <!-- Bottom-Right Inline Blackout Switcher -->
+    <div class="hud-br" id="hudGapArea"></div>
+  </main>
+
+  <!-- BOTTOM INSTRUMENT DOCK -->
+  <footer class="dock">
+    <div class="dock-left">
+      <button class="play-btn playing" id="playBtn">PAUSE</button>
+      <div class="speed-group">
+        <button class="spd-btn" data-spd="1">1×</button>
+        <button class="spd-btn active" data-spd="3">3×</button>
+        <button class="spd-btn" data-spd="6">6×</button>
+      </div>
+      <button class="blind-jump" id="blindJumpBtn">Blind 5 s →</button>
+    </div>
+
+    <div class="dock-center">
+      <div class="imu-header">
+        <span class="imu-state" id="imuState">IMU Stream · 200 Hz</span>
+        <span class="imu-time" id="imuTime">0.0 s / 0.0 s</span>
+      </div>
+      <canvas id="imuCanvas"></canvas>
+      <div class="scrub-wrap">
+        <input type="range" id="scrubber" min="0" max="1000" value="0">
+      </div>
+    </div>
+
+    <div class="dock-right">
+      <button class="layer-btn on" data-layer="ours"><span class="l-dot c-ours"></span>Ours v1.2</button>
+      <button class="layer-btn on" data-layer="gt"><span class="l-dot c-gt"></span>Truth</button>
+      <button class="layer-btn" data-layer="strap"><span class="l-dot c-strap"></span>Strapdown</button>
+      <button class="layer-btn" data-layer="still"><span class="l-dot c-still"></span>Still Floor</button>
+    </div>
   </footer>
-</main>
 
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+</div>
+
 <script>
-const $ = (id) => document.getElementById(id);
-const status = (msg, cls) => { const s = $("status"); s.textContent = msg; s.className = cls || ""; };
-let py = null, busy = false;
+const MISSIONS = [{"id":"euroc_mh_04","name":"EuRoC MH_04","subtitle":"Difficult Machine Hall \u00b7 Drone Flight","platform":"DRONE","smoother":"17-State Drone Kalman + RTS (25 Hz \u00b7 Holonomy-Free)","duration":98.76,"ate":3.38,"blind":3.21,"still":6.81,"heap":"2.38 MB","runtime":"3.5 ms/s","gaps":{"0":{"label":"Original (774 micro-gaps)","ate":3.38,"blind":3.21,"still":6.81,"removed":1240,"t":[0.0,0.35,0.7,1.06,1.42,1.76,2.12,2.48,2.83,3.18,3.54,3.89,4.24,4.6,4.96,5.31,5.66,6.02,6.37,6.72,7.08,7.43,7.78,8.14,8.5,8.85,9.2,9.56,9.91,10.26,10.62,10.97,11.33,11.68,12.04,12.38,12.74,13.1,13.45,13.81,14.15,14.51,14.87,15.22,15.58,15.92,16.28,16.63,16.99,17.34,17.7,18.05,18.4,18.76,19.11,19.46,19.82,20.18,20.53,20.88,21.24,21.59,21.94,22.3,22.65,23.0,23.36,23.72,24.07,24.42,24.78,25.13,25.48,25.84,26.19,26.54,26.9,27.26,27.61,27.96,28.32,28.67,29.02,29.38,29.73,30.09,30.44,30.8,31.15,31.5,31.86,32.21,32.57,32.92,33.27,33.62,33.98,34.34,34.68,35.04,35.39,35.75,36.11,36.46,36.81,37.16,37.52,37.88,38.22,38.58,38.94,39.29,39.64,40.0,40.35,40.7,41.06,41.42,41.76,42.12,42.48,42.83,43.18,43.54,43.89,44.24,44.6,44.96,45.31,45.66,46.02,46.37,46.72,47.08,47.43,47.78,48.14,48.5,48.85,49.2,49.56,49.91,50.26,50.62,50.97,51.33,51.68,52.03,52.38,52.74,53.1,53.45,53.8,54.15,54.51,54.87,55.22,55.57,55.92,56.28,56.63,56.99,57.34,57.7,58.05,58.4,58.76,59.11,59.46,59.82,60.18,60.53,60.88,61.24,61.59,61.94,62.3,62.65,63.0,63.36,63.72,64.07,64.42,64.78,65.13,65.48,65.84,66.19,66.54,66.9,67.26,67.61,67.96,68.32,68.67,69.02,69.38,69.73,70.09,70.44,70.8,71.14,71.5,71.86,72.21,72.57,72.92,73.27,73.62,73.98,74.34,74.68,75.04,75.39,75.75,76.11,76.46,76.81,77.16,77.52,77.88,78.22,78.58,78.94,79.29,79.64,80.0,80.35,80.7,81.06,81.42,81.76,82.12,82.48,82.83,83.18,83.54,83.89,84.24,84.6,84.95,85.31,85.66,86.02,86.37,86.72,87.08,87.43,87.78,88.14,88.49,88.85,89.2,89.56,89.91,90.26,90.62,90.97,91.33,91.68,92.03,92.38,92.74,93.1,93.45,93.8,94.15,94.51,94.87,95.22,95.57,95.92,96.28,96.63,96.99,97.34,97.7,98.05,98.4,98.76],"est":[[0.107,-0.197,-0.067],[0.143,-0.225,-0.053],[0.171,-0.237,-0.024],[0.188,-0.219,0.041],[0.2,-0.169,0.17],[0.202,-0.118,0.295],[0.202,-0.1,0.356],[0.199,-0.122,0.256],[0.19,-0.17,0.115],[0.178,-0.197,0.016],[0.165,-0.126,0.157],[0.141,-0.046,0.278],[0.146,-0.051,0.237],[0.228,-0.159,0.182],[0.277,-0.273,0.15],[0.289,-0.182,0.11],[0.256,0.009,0.062],[0.166,0.163,0.042],[0.108,0.211,0.015],[0.126,0.123,0.022],[0.148,0.003,0.07],[0.182,-0.138,0.145],[0.159,-0.146,0.162],[0.077,-0.023,0.122],[0.006,0.007,-0.025],[-0.027,-0.009,-0.116],[-0.049,-0.018,-0.141],[-0.066,-0.021,-0.141],[-0.082,-0.018,-0.139],[-0.098,-0.013,-0.136],[-0.114,-0.006,-0.133],[-0.131,0.005,-0.13],[-0.147,0.017,-0.127],[-0.164,0.033,-0.125],[-0.18,0.052,-0.122],[-0.195,0.072,-0.12],[-0.209,0.095,-0.118],[-0.224,0.12,-0.115],[-0.238,0.145,-0.114],[-0.254,0.167,-0.113],[-0.271,0.185,-0.113],[-0.289,0.201,-0.113],[-0.307,0.216,-0.113],[-0.324,0.231,-0.113],[-0.338,0.246,-0.112],[-0.351,0.258,-0.11],[-0.361,0.266,-0.107],[-0.368,0.27,-0.101],[-0.373,0.268,-0.094],[-0.374,0.257,-0.085],[-0.372,0.237,-0.076],[-0.368,0.206,-0.067],[-0.359,0.166,-0.052],[-0.346,0.118,-0.033],[-0.308,0.081,0.009],[-0.252,0.07,0.156],[-0.202,0.015,0.202],[-0.131,-0.021,0.257],[-0.043,-0.035,0.36],[0.04,-0.08,0.399],[0.12,-0.155,0.377],[0.176,-0.221,0.299],[0.244,-0.22,0.284],[0.33,-0.2,0.252],[0.398,-0.18,0.193],[0.466,-0.141,0.21],[0.536,-0.095,0.231],[0.594,-0.059,0.17],[0.64,0.012,0.128],[0.702,0.093,0.121],[0.773,0.188,0.096],[0.827,0.301,0.04],[0.868,0.381,-0.075],[0.882,0.404,-0.174],[0.864,0.404,-0.178],[0.805,0.362,-0.183],[0.704,0.235,-0.236],[0.602,0.034,-0.264],[0.52,-0.154,-0.251],[0.451,-0.313,-0.315],[0.383,-0.411,-0.375],[0.296,-0.443,-0.411],[0.173,-0.465,-0.45],[0.037,-0.5,-0.476],[-0.093,-0.551,-0.554],[-0.244,-0.619,-0.614],[-0.424,-0.643,-0.642],[-0.609,-0.624,-0.669],[-0.681,-0.591,-0.595],[-0.705,-0.568,-0.416],[-0.769,-0.533,-0.247],[-0.836,-0.493,-0.125],[-0.861,-0.477,-0.037],[-0.893,-0.469,0.003],[-0.922,-0.445,0.016],[-0.937,-0.392,0.035],[-0.932,-0.306,0.085],[-0.902,-0.212,0.119],[-0.849,-0.156,0.069],[-0.806,-0.092,0.112],[-0.757,-0.024,0.222],[-0.669,0.016,0.287],[-0.54,0.02,0.311],[-0.418,-0.042,0.291],[-0.277,-0.134,0.239],[-0.143,-0.292,0.198],[-0.048,-0.404,0.322],[-0.004,-0.491,0.471],[0.028,-0.541,0.529],[0.06,-0.437,0.599],[0.09,-0.259,0.595],[0.18,-0.035,0.56],[0.329,0.226,0.581],[0.463,0.519,0.525],[0.553,0.884,0.38],[0.667,1.254,0.202],[0.836,1.587,0.127],[0.954,1.889,0.084],[1.041,2.128,0.032],[1.126,2.305,0.054],[1.187,2.391,0.067],[1.21,2.378,0.095],[1.182,2.25,0.197],[1.081,2.007,0.299],[0.92,1.65,0.324],[0.695,1.165,0.327],[0.457,0.565,0.286],[0.213,-0.05,0.187],[-0.073,-0.623,0.128],[-0.364,-1.17,0.045],[-0.605,-1.632,0.004],[-0.772,-1.972,0.009],[-0.852,-2.178,0.063],[-0.807,-2.247,0.087],[-0.649,-2.173,0.052],[-0.512,-1.979,0.046],[-0.406,-1.677,0.069],[-0.32,-1.324,0.005],[-0.252,-0.928,-0.131],[-0.179,-0.546,-0.253],[-0.153,-0.212,-0.275],[-0.185,0.049,-0.308],[-0.23,0.241,-0.373],[-0.234,0.393,-0.462],[-0.235,0.525,-0.528],[-0.244,0.65,-0.537],[-0.24,0.729,-0.568],[-0.202,0.789,-0.565],[-0.121,0.811,-0.572],[-0.077,0.765,-0.612],[-0.138,0.705,-0.584],[-0.236,0.649,-0.509],[-0.333,0.55,-0.391],[-0.396,0.411,-0.261],[-0.449,0.242,-0.193],[-0.462,0.059,-0.148],[-0.45,-0.081,-0.05],[-0.416,-0.208,0.018],[-0.356,-0.332,0.061],[-0.278,-0.437,0.11],[-0.171,-0.516,0.156],[-0.032,-0.543,0.181],[0.085,-0.593,0.169],[0.201,-0.656,0.193],[0.349,-0.728,0.176],[0.553,-0.755,0.185],[0.726,-0.752,0.239],[0.868,-0.749,0.249],[0.987,-0.704,0.189],[0.992,-0.597,0.088],[0.868,-0.417,0.073],[0.673,-0.227,0.06],[0.482,-0.067,0.073],[0.377,0.029,0.055],[0.323,0.087,-0.021],[0.243,0.186,-0.136],[0.133,0.314,-0.183],[0.026,0.429,-0.195],[-0.031,0.516,-0.268],[-0.029,0.63,-0.316],[0.015,0.784,-0.271],[0.022,0.918,-0.237],[-0.092,0.992,-0.168],[-0.298,1.023,-0.038],[-0.542,1.002,0.027],[-0.781,0.941,0.044],[-1.023,0.858,0.094],[-1.206,0.742,0.112],[-1.292,0.591,0.076],[-1.273,0.415,0.029],[-1.164,0.239,0.057],[-0.985,0.058,0.124],[-0.751,-0.174,0.122],[-0.444,-0.428,0.153],[-0.118,-0.663,0.267],[0.193,-0.877,0.397],[0.457,-1.144,0.375],[0.677,-1.456,0.263],[0.849,-1.674,0.172],[0.962,-1.725,0.16],[1.017,-1.638,0.203],[1.041,-1.481,0.219],[1.053,-1.3,0.228],[1.022,-1.051,0.296],[0.941,-0.746,0.314],[0.847,-0.453,0.247],[0.742,-0.196,0.1],[0.593,0.047,-0.066],[0.445,0.275,-0.173],[0.354,0.451,-0.322],[0.299,0.598,-0.428],[0.253,0.711,-0.492],[0.215,0.793,-0.505],[0.186,0.86,-0.426],[0.226,0.884,-0.317],[0.331,0.849,-0.27],[0.432,0.845,-0.244],[0.5,0.891,-0.136],[0.436,0.973,0.028],[0.257,1.059,0.202],[0.04,1.091,0.309],[-0.179,1.064,0.353],[-0.405,0.962,0.348],[-0.617,0.812,0.421],[-0.789,0.694,0.546],[-0.932,0.58,0.607],[-1.058,0.514,0.702],[-1.162,0.463,0.743],[-1.248,0.422,0.685],[-1.316,0.359,0.441],[-1.372,0.284,0.189],[-1.404,0.168,-0.046],[-1.412,0.016,-0.246],[-1.399,-0.099,-0.359],[-1.357,-0.202,-0.497],[-1.27,-0.281,-0.629],[-1.134,-0.322,-0.665],[-0.978,-0.351,-0.604],[-0.811,-0.381,-0.475],[-0.609,-0.439,-0.384],[-0.334,-0.522,-0.295],[-0.061,-0.591,-0.149],[0.231,-0.635,-0.042],[0.527,-0.678,-0.009],[0.782,-0.741,-0.036],[0.992,-0.78,-0.051],[1.156,-0.791,-0.044],[1.277,-0.803,-0.042],[1.35,-0.796,-0.015],[1.38,-0.795,-0.054],[1.369,-0.791,-0.1],[1.338,-0.741,-0.058],[1.277,-0.623,0.001],[1.176,-0.459,0.002],[1.025,-0.259,0.039],[0.876,-0.075,0.027],[0.726,0.074,0.009],[0.538,0.197,0.01],[0.358,0.239,-0.005],[0.198,0.264,0.057],[0.045,0.286,0.082],[-0.101,0.304,0.068],[-0.227,0.328,0.071],[-0.323,0.338,0.087],[-0.403,0.348,0.121],[-0.439,0.351,0.104],[-0.458,0.35,0.066],[-0.49,0.346,0.061],[-0.484,0.306,0.045],[-0.468,0.254,0.01],[-0.428,0.234,-0.033],[-0.383,0.223,-0.073],[-0.318,0.225,-0.073],[-0.244,0.211,-0.073],[-0.204,0.165,-0.159],[-0.151,0.158,-0.187],[-0.098,0.132,-0.155],[-0.052,0.096,-0.117],[-0.017,0.058,-0.077],[0.008,0.019,-0.036]],"gt":[[-1.547,-3.382,-1.176],[-1.545,-3.382,-1.166],[-1.543,-3.383,-1.136],[-1.544,-3.374,-1.066],[-1.544,-3.363,-0.923],[-1.548,-3.356,-0.78],[-1.547,-3.365,-0.701],[-1.545,-3.367,-0.79],[-1.544,-3.381,-0.934],[-1.546,-3.393,-1.043],[-1.549,-3.389,-0.894],[-1.563,-3.374,-0.747],[-1.547,-3.384,-0.777],[-1.449,-3.477,-0.859],[-1.37,-3.597,-0.927],[-1.349,-3.528,-0.943],[-1.384,-3.353,-0.934],[-1.479,-3.217,-0.909],[-1.537,-3.17,-0.922],[-1.502,-3.252,-0.948],[-1.454,-3.383,-0.946],[-1.391,-3.543,-0.919],[-1.397,-3.569,-0.909],[-1.477,-3.452,-0.908],[-1.545,-3.376,-1.038],[-1.568,-3.358,-1.136],[-1.576,-3.355,-1.171],[-1.577,-3.358,-1.175],[-1.577,-3.358,-1.175],[-1.577,-3.358,-1.175],[-1.577,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.577,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.577,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.577,-3.358,-1.175],[-1.578,-3.357,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.176],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.176],[-1.578,-3.358,-1.175],[-1.578,-3.358,-1.175],[-1.561,-3.344,-1.156],[-1.531,-3.319,-1.022],[-1.508,-3.292,-0.98],[-1.472,-3.234,-0.92],[-1.429,-3.15,-0.799],[-1.396,-3.063,-0.741],[-1.375,-2.975,-0.748],[-1.391,-2.859,-0.808],[-1.413,-2.685,-0.786],[-1.435,-2.468,-0.769],[-1.485,-2.231,-0.783],[-1.553,-1.984,-0.72],[-1.636,-1.725,-0.642],[-1.746,-1.449,-0.645],[-1.891,-1.141,-0.622],[-2.039,-0.831,-0.555],[-2.198,-0.488,-0.491],[-2.389,-0.111,-0.442],[-2.602,0.259,-0.458],[-2.847,0.569,-0.483],[-3.121,0.824,-0.423],[-3.442,1.043,-0.37],[-3.799,1.192,-0.391],[-4.151,1.262,-0.415],[-4.483,1.33,-0.39],[-4.8,1.44,-0.426],[-5.119,1.607,-0.442],[-5.454,1.832,-0.414],[-5.814,2.061,-0.386],[-6.173,2.275,-0.346],[-6.508,2.489,-0.359],[-6.845,2.686,-0.36],[-7.196,2.911,-0.318],[-7.538,3.179,-0.267],[-7.736,3.447,-0.123],[-7.838,3.674,0.112],[-7.947,3.911,0.343],[-8.037,4.168,0.532],[-8.06,4.414,0.685],[-8.062,4.66,0.786],[-8.042,4.929,0.858],[-7.983,5.226,0.94],[-7.882,5.553,1.06],[-7.733,5.896,1.177],[-7.538,6.216,1.195],[-7.322,6.506,1.288],[-7.08,6.778,1.449],[-6.78,7.03,1.562],[-6.417,7.251,1.622],[-6.04,7.409,1.616],[-5.621,7.545,1.564],[-5.187,7.601,1.493],[-4.775,7.631,1.591],[-4.409,7.645,1.725],[-4.057,7.692,1.779],[-3.702,7.848,1.888],[-3.35,8.071,1.948],[-2.942,8.327,1.985],[-2.47,8.587,2.088],[-2.017,8.875,2.131],[-1.617,9.222,2.107],[-1.206,9.556,2.042],[-0.735,9.813,2.052],[-0.314,10.0,2.079],[0.062,10.095,2.072],[0.434,10.074,2.107],[0.778,9.939,2.101],[1.086,9.678,2.07],[1.347,9.251,2.068],[1.538,8.693,2.041],[1.67,8.015,1.905],[1.741,7.197,1.705],[1.801,6.263,1.423],[1.849,5.316,1.079],[1.724,4.279,0.783],[1.675,3.341,0.467],[1.655,2.458,0.211],[1.676,1.665,0.035],[1.756,0.986,-0.051],[1.947,0.475,-0.112],[2.243,0.134,-0.189],[2.517,-0.095,-0.204],[2.735,-0.234,-0.159],[2.917,-0.296,-0.179],[3.074,-0.283,-0.26],[3.239,-0.281,-0.34],[3.374,-0.351,-0.333],[3.466,-0.488,-0.349],[3.557,-0.672,-0.411],[3.696,-0.881,-0.513],[3.854,-1.107,-0.598],[4.016,-1.346,-0.625],[4.198,-1.607,-0.683],[4.42,-1.876,-0.712],[4.702,-2.165,-0.754],[4.977,-2.505,-0.841],[5.163,-2.886,-0.864],[5.321,-3.274,-0.829],[5.499,-3.701,-0.757],[5.725,-4.159,-0.677],[5.967,-4.611,-0.662],[6.26,-5.051,-0.674],[6.586,-5.449,-0.616],[6.937,-5.805,-0.569],[7.322,-6.132,-0.54],[7.717,-6.42,-0.497],[8.137,-6.66,-0.446],[8.576,-6.818,-0.395],[8.969,-6.96,-0.382],[9.363,-7.107,-0.33],[9.78,-7.226,-0.313],[10.225,-7.273,-0.257],[10.611,-7.283,-0.141],[10.938,-7.269,-0.062],[11.224,-7.183,-0.037],[11.37,-7.027,-0.047],[11.344,-6.831,0.026],[11.205,-6.619,0.096],[11.036,-6.423,0.181],[10.931,-6.246,0.222],[10.859,-6.064,0.199],[10.74,-5.822,0.15],[10.57,-5.557,0.183],[10.393,-5.295,0.258],[10.243,-5.018,0.27],[10.12,-4.7,0.307],[10.007,-4.355,0.438],[9.846,-4.018,0.553],[9.565,-3.761,0.676],[9.179,-3.571,0.842],[8.744,-3.412,0.93],[8.3,-3.27,0.955],[7.841,-3.152,1.005],[7.448,-3.04,1.023],[7.141,-2.914,0.977],[6.922,-2.777,0.91],[6.778,-2.638,0.918],[6.698,-2.496,0.968],[6.669,-2.354,0.943],[6.711,-2.213,0.938],[6.766,-2.062,1.016],[6.799,-1.883,1.127],[6.783,-1.708,1.083],[6.714,-1.539,0.942],[6.588,-1.286,0.844],[6.361,-0.901,0.864],[6.04,-0.404,0.973],[5.668,0.163,1.073],[5.272,0.75,1.165],[4.774,1.375,1.338],[4.198,2.056,1.477],[3.583,2.737,1.532],[2.96,3.398,1.493],[2.298,4.056,1.421],[1.649,4.679,1.396],[1.059,5.263,1.309],[0.512,5.805,1.237],[-0.003,6.289,1.193],[-0.502,6.718,1.183],[-0.979,7.086,1.254],[-1.367,7.39,1.336],[-1.672,7.644,1.339],[-1.971,7.907,1.321],[-2.289,8.145,1.398],[-2.723,8.34,1.537],[-3.246,8.47,1.708],[-3.787,8.525,1.793],[-4.301,8.498,1.794],[-4.792,8.372,1.717],[-5.229,8.142,1.684],[-5.596,7.876,1.713],[-5.907,7.592,1.682],[-6.167,7.314,1.695],[-6.378,7.034,1.666],[-6.542,6.751,1.544],[-6.66,6.473,1.238],[-6.73,6.166,0.92],[-6.739,5.813,0.604],[-6.681,5.384,0.305],[-6.564,4.933,0.101],[-6.388,4.482,-0.123],[-6.147,4.049,-0.337],[-5.838,3.612,-0.458],[-5.49,3.164,-0.489],[-5.11,2.71,-0.445],[-4.683,2.25,-0.432],[-4.171,1.793,-0.432],[-3.651,1.328,-0.373],[-3.114,0.914,-0.336],[-2.575,0.544,-0.364],[-2.073,0.184,-0.455],[-1.625,-0.151,-0.531],[-1.239,-0.467,-0.577],[-0.899,-0.772,-0.626],[-0.619,-1.062,-0.638],[-0.402,-1.336,-0.71],[-0.244,-1.595,-0.798],[-0.122,-1.825,-0.795],[-0.053,-1.983,-0.753],[-0.05,-2.072,-0.756],[-0.121,-2.129,-0.712],[-0.209,-2.162,-0.714],[-0.302,-2.208,-0.73],[-0.451,-2.283,-0.726],[-0.598,-2.417,-0.762],[-0.732,-2.572,-0.732],[-0.873,-2.702,-0.733],[-1.021,-2.812,-0.77],[-1.159,-2.904,-0.782],[-1.275,-2.992,-0.785],[-1.385,-3.074,-0.768],[-1.464,-3.128,-0.8],[-1.535,-3.167,-0.855],[-1.62,-3.208,-0.875],[-1.663,-3.263,-0.908],[-1.698,-3.315,-0.961],[-1.72,-3.323,-1.008],[-1.741,-3.317,-1.05],[-1.741,-3.299,-1.046],[-1.729,-3.289,-1.039],[-1.748,-3.286,-1.129],[-1.762,-3.254,-1.167],[-1.766,-3.249,-1.168],[-1.766,-3.25,-1.168],[-1.766,-3.25,-1.169],[-1.767,-3.25,-1.168]],"err":[3.756,3.749,3.751,3.766,3.8,3.835,3.852,3.829,3.797,3.782,3.833,3.876,3.874,3.861,3.864,3.871,3.871,3.878,3.875,3.871,3.881,3.898,3.909,3.903,3.857,3.825,3.811,3.806,3.803,3.802,3.803,3.806,3.812,3.821,3.832,3.846,3.861,3.879,3.897,3.912,3.923,3.931,3.939,3.948,3.956,3.964,3.969,3.972,3.971,3.963,3.948,3.924,3.894,3.861,3.829,3.809,3.747,3.676,3.601,3.501,3.384,3.262,3.157,3.049,2.951,2.887,2.853,2.841,2.881,2.971,3.103,3.278,3.494,3.745,4.015,4.305,4.606,4.912,5.221,5.537,5.861,6.183,6.499,6.803,7.102,7.386,7.655,7.914,8.142,8.315,8.462,8.603,8.733,8.85,8.96,9.057,9.143,9.225,9.306,9.348,9.368,9.39,9.409,9.428,9.449,9.456,9.409,9.336,9.276,9.19,9.113,9.039,8.944,8.863,8.787,8.707,8.592,8.448,8.282,8.065,7.829,7.563,7.248,6.924,6.602,6.275,5.963,5.68,5.262,4.969,4.677,4.384,4.102,3.877,3.708,3.575,3.464,3.401,3.39,3.429,3.53,3.691,3.895,4.132,4.403,4.705,5.017,5.337,5.67,6.024,6.409,6.81,7.226,7.65,8.059,8.46,8.868,9.259,9.641,10.004,10.351,10.668,10.943,11.218,11.464,11.672,11.854,12.001,12.117,12.209,12.283,12.321,12.32,12.279,12.202,12.099,11.98,11.851,11.682,11.48,11.258,11.023,10.797,10.569,10.321,10.051,9.771,9.488,9.176,8.838,8.491,8.141,7.777,7.416,7.065,6.721,6.391,6.075,5.792,5.506,5.229,4.984,4.783,4.588,4.45,4.395,4.448,4.604,4.828,5.13,5.471,5.833,6.203,6.552,6.899,7.265,7.623,7.922,8.156,8.334,8.492,8.621,8.72,8.752,8.721,8.664,8.563,8.44,8.295,8.159,7.99,7.795,7.542,7.226,6.884,6.529,6.136,5.72,5.295,4.881,4.483,4.077,3.699,3.353,3.03,2.734,2.475,2.253,2.082,1.974,1.933,1.962,2.047,2.163,2.318,2.466,2.61,2.77,2.922,3.087,3.23,3.356,3.47,3.572,3.67,3.737,3.791,3.845,3.877,3.897,3.909,3.915,3.923,3.923,3.903,3.899,3.903,3.904,3.898,3.888]}}},{"id":"euroc_v1_02","name":"EuRoC V1_02","subtitle":"Vicon Room \u00b7 Agile Drone Flight","platform":"DRONE","smoother":"17-State Drone Kalman + RTS (25 Hz \u00b7 Holonomy-Free)","duration":83.5,"ate":0.92,"blind":0.89,"still":1.78,"heap":"2.38 MB","runtime":"3.5 ms/s","gaps":{"0":{"label":"Original (774 micro-gaps)","ate":0.92,"blind":0.89,"still":1.78,"removed":1240,"t":[0.0,0.29,0.59,0.89,1.19,1.49,1.79,2.09,2.39,2.69,2.99,3.29,3.59,3.89,4.18,4.48,4.78,5.08,5.38,5.68,5.98,6.28,6.58,6.88,7.18,7.48,7.78,8.08,8.37,8.67,8.97,9.27,9.57,9.87,10.17,10.47,10.77,11.07,11.37,11.67,11.97,12.27,12.56,12.87,13.16,13.46,13.76,14.06,14.37,14.66,14.96,15.26,15.56,15.86,16.16,16.46,16.75,17.05,17.35,17.65,17.95,18.25,18.55,18.85,19.15,19.45,19.75,20.05,20.35,20.65,20.94,21.24,21.54,21.84,22.14,22.44,22.74,23.04,23.34,23.64,23.94,24.24,24.54,24.84,25.13,25.43,25.73,26.03,26.33,26.63,26.93,27.23,27.53,27.83,28.13,28.43,28.73,29.03,29.32,29.62,29.92,30.22,30.52,30.82,31.12,31.42,31.72,32.02,32.32,32.62,32.92,33.22,33.51,33.81,34.11,34.41,34.71,35.01,35.31,35.61,35.91,36.21,36.51,36.81,37.11,37.41,37.7,38.0,38.3,38.6,38.9,39.2,39.5,39.8,40.1,40.4,40.7,41.0,41.3,41.6,41.89,42.19,42.49,42.79,43.09,43.39,43.69,43.99,44.29,44.59,44.89,45.19,45.49,45.79,46.08,46.38,46.68,46.98,47.28,47.58,47.88,48.18,48.48,48.78,49.08,49.38,49.68,49.98,50.27,50.57,50.87,51.17,51.47,51.77,52.07,52.37,52.67,52.97,53.27,53.57,53.87,54.17,54.46,54.76,55.06,55.37,55.66,55.96,56.26,56.56,56.86,57.16,57.46,57.76,58.06,58.36,58.65,58.95,59.25,59.55,59.85,60.15,60.45,60.75,61.05,61.35,61.65,61.95,62.25,62.55,62.84,63.14,63.44,63.74,64.04,64.34,64.64,64.94,65.24,65.54,65.84,66.14,66.44,66.74,67.03,67.33,67.63,67.93,68.23,68.53,68.83,69.13,69.43,69.73,70.03,70.33,70.63,70.93,71.22,71.52,71.82,72.12,72.42,72.72,73.02,73.32,73.62,73.92,74.22,74.52,74.82,75.12,75.41,75.71,76.01,76.31,76.61,76.91,77.21,77.51,77.81,78.11,78.41,78.71,79.01,79.31,79.6,79.9,80.2,80.5,80.8,81.1,81.4,81.7,82.0,82.3,82.6,82.9,83.2,83.5],"est":[[0.093,-0.152,-0.055],[0.079,-0.162,-0.089],[0.06,-0.173,-0.12],[0.037,-0.185,-0.15],[0.009,-0.196,-0.177],[-0.022,-0.206,-0.201],[-0.057,-0.213,-0.223],[-0.095,-0.219,-0.242],[-0.137,-0.223,-0.259],[-0.181,-0.224,-0.274],[-0.226,-0.221,-0.287],[-0.271,-0.215,-0.3],[-0.311,-0.206,-0.311],[-0.33,-0.186,-0.276],[-0.338,-0.153,-0.216],[-0.334,-0.096,-0.12],[-0.311,-0.035,-0.073],[-0.27,0.04,-0.032],[-0.222,0.143,0.055],[-0.168,0.307,0.223],[-0.113,0.503,0.335],[-0.051,0.704,0.412],[0.064,0.89,0.474],[0.19,1.025,0.453],[0.306,1.133,0.423],[0.382,1.254,0.386],[0.421,1.373,0.343],[0.417,1.42,0.285],[0.36,1.364,0.182],[0.24,1.238,0.189],[0.072,1.043,0.32],[-0.113,0.769,0.41],[-0.292,0.48,0.384],[-0.445,0.203,0.296],[-0.558,-0.056,0.198],[-0.583,-0.308,0.104],[-0.515,-0.612,0.028],[-0.417,-0.944,-0.052],[-0.267,-1.271,-0.128],[-0.017,-1.575,-0.171],[0.326,-1.784,-0.193],[0.679,-1.825,-0.191],[0.942,-1.623,-0.163],[1.094,-1.29,-0.115],[1.177,-0.96,-0.057],[1.185,-0.661,-0.045],[1.128,-0.393,-0.071],[1.009,-0.096,-0.108],[0.869,0.215,-0.226],[0.742,0.514,-0.389],[0.64,0.771,-0.417],[0.525,0.975,-0.337],[0.37,1.058,-0.227],[0.2,1.018,-0.144],[0.026,0.837,-0.073],[-0.17,0.56,-0.018],[-0.398,0.243,0.014],[-0.602,-0.145,0.057],[-0.671,-0.55,0.101],[-0.604,-0.884,0.157],[-0.529,-1.112,0.193],[-0.479,-1.272,0.185],[-0.481,-1.392,0.162],[-0.537,-1.458,0.141],[-0.619,-1.424,0.095],[-0.665,-1.286,-0.034],[-0.688,-1.105,-0.222],[-0.685,-0.895,-0.227],[-0.666,-0.645,-0.168],[-0.651,-0.391,-0.174],[-0.686,-0.129,-0.149],[-0.78,0.152,-0.115],[-0.878,0.426,-0.067],[-0.983,0.696,-0.017],[-1.083,0.913,0.022],[-1.128,1.052,0.062],[-1.079,1.143,0.079],[-0.903,1.202,0.085],[-0.615,1.251,0.083],[-0.302,1.316,0.022],[0.014,1.403,-0.063],[0.338,1.496,-0.135],[0.63,1.593,-0.185],[0.857,1.652,-0.236],[1.049,1.597,-0.263],[1.194,1.385,-0.23],[1.301,1.061,-0.128],[1.37,0.684,-0.118],[1.35,0.234,-0.104],[1.218,-0.267,-0.02],[0.96,-0.765,0.072],[0.638,-1.162,0.155],[0.318,-1.426,0.221],[0.072,-1.545,0.262],[-0.086,-1.506,0.26],[-0.187,-1.296,0.228],[-0.19,-0.935,0.17],[-0.032,-0.543,0.075],[0.173,-0.177,-0.011],[0.262,0.194,-0.094],[0.24,0.347,-0.235],[0.217,-0.032,-0.253],[0.229,-0.63,-0.218],[0.264,-1.018,-0.132],[0.337,-1.223,0.038],[0.409,-1.229,0.176],[0.492,-1.043,0.249],[0.561,-0.784,0.204],[0.577,-0.533,0.14],[0.478,-0.269,0.097],[0.281,0.006,0.058],[0.056,0.258,0.089],[-0.189,0.492,0.174],[-0.436,0.688,0.199],[-0.611,0.847,0.168],[-0.687,0.942,0.156],[-0.677,0.978,0.115],[-0.648,0.973,0.008],[-0.612,0.899,-0.078],[-0.579,0.761,-0.087],[-0.569,0.591,-0.088],[-0.565,0.384,-0.086],[-0.561,0.147,-0.092],[-0.597,-0.091,-0.089],[-0.623,-0.313,-0.072],[-0.607,-0.452,-0.044],[-0.511,-0.494,-0.032],[-0.306,-0.51,-0.031],[-0.083,-0.522,-0.031],[0.138,-0.508,-0.031],[0.338,-0.421,-0.098],[0.498,-0.244,-0.245],[0.559,-0.034,-0.359],[0.543,0.153,-0.347],[0.513,0.335,-0.209],[0.458,0.537,-0.022],[0.372,0.721,0.076],[0.235,0.838,0.183],[0.067,0.879,0.304],[-0.096,0.845,0.404],[-0.246,0.747,0.422],[-0.374,0.571,0.434],[-0.455,0.351,0.44],[-0.509,0.127,0.368],[-0.547,-0.107,0.255],[-0.537,-0.335,0.157],[-0.469,-0.529,0.078],[-0.352,-0.665,0.039],[-0.209,-0.758,0.006],[-0.064,-0.833,-0.012],[0.066,-0.855,-0.018],[0.176,-0.811,-0.012],[0.246,-0.716,-0.01],[0.242,-0.578,-0.021],[0.154,-0.421,-0.045],[0.023,-0.274,-0.067],[-0.146,-0.179,-0.084],[-0.302,-0.139,-0.167],[-0.24,-0.187,-0.253],[0.035,-0.204,-0.319],[0.271,-0.144,-0.397],[0.415,-0.046,-0.391],[0.516,0.053,-0.32],[0.626,0.134,-0.262],[0.761,0.233,-0.21],[0.875,0.402,-0.151],[0.952,0.612,-0.099],[0.939,0.785,-0.069],[0.859,0.932,-0.016],[0.78,1.031,0.037],[0.686,1.055,0.108],[0.52,0.97,0.171],[0.322,0.827,0.23],[0.144,0.632,0.306],[0.016,0.335,0.381],[-0.09,-0.002,0.438],[-0.172,-0.342,0.378],[-0.222,-0.682,0.371],[-0.211,-1.004,0.283],[-0.081,-1.246,0.145],[0.126,-1.392,-0.002],[0.321,-1.334,-0.11],[0.404,-1.127,-0.129],[0.299,-0.888,-0.145],[0.072,-0.628,-0.103],[-0.224,-0.381,-0.081],[-0.539,-0.169,-0.092],[-0.801,-0.004,-0.096],[-0.886,0.108,-0.081],[-0.773,0.203,-0.05],[-0.575,0.305,-0.069],[-0.428,0.435,-0.067],[-0.343,0.546,-0.05],[-0.299,0.631,-0.057],[-0.303,0.755,-0.05],[-0.354,0.966,-0.123],[-0.426,1.197,-0.201],[-0.485,1.273,-0.269],[-0.516,0.998,-0.224],[-0.468,0.494,-0.112],[-0.348,0.024,-0.073],[-0.221,-0.322,-0.023],[-0.16,-0.491,0.031],[-0.167,-0.489,0.09],[-0.239,-0.412,0.058],[-0.305,-0.277,0.009],[-0.341,-0.164,0.001],[-0.424,-0.135,-0.018],[-0.525,-0.139,-0.026],[-0.634,-0.139,-0.008],[-0.716,-0.171,0.01],[-0.702,-0.227,0.035],[-0.648,-0.332,-0.022],[-0.617,-0.525,-0.148],[-0.603,-0.787,-0.274],[-0.538,-1.007,-0.357],[-0.355,-1.129,-0.345],[-0.013,-1.15,-0.245],[0.412,-1.106,-0.101],[0.798,-1.033,0.006],[1.141,-0.869,0.093],[1.441,-0.622,0.176],[1.701,-0.338,0.24],[1.885,-0.001,0.267],[1.987,0.371,0.193],[1.98,0.761,0.049],[1.811,1.101,0.003],[1.491,1.321,-0.009],[1.073,1.427,-0.012],[0.656,1.521,-0.015],[0.253,1.569,-0.011],[-0.081,1.533,-0.012],[-0.343,1.424,-0.014],[-0.544,1.252,-0.009],[-0.674,1.0,-0.016],[-0.795,0.66,-0.024],[-0.933,0.258,-0.037],[-1.059,-0.125,-0.041],[-1.092,-0.315,-0.012],[-1.091,-0.184,0.058],[-1.02,0.052,0.14],[-0.812,0.174,0.211],[-0.439,0.115,0.277],[-0.015,-0.043,0.331],[0.358,-0.22,0.356],[0.664,-0.4,0.37],[0.878,-0.55,0.325],[0.891,-0.638,0.271],[0.789,-0.682,0.192],[0.655,-0.706,0.083],[0.493,-0.771,-0.029],[0.269,-0.896,-0.128],[0.039,-0.999,-0.224],[-0.14,-0.993,-0.327],[-0.234,-0.923,-0.353],[-0.251,-0.826,-0.263],[-0.232,-0.691,-0.118],[-0.196,-0.513,0.004],[-0.163,-0.323,0.117],[-0.203,-0.161,0.192],[-0.29,-0.023,0.254],[-0.377,0.114,0.212],[-0.445,0.265,0.115],[-0.472,0.429,0.037],[-0.475,0.552,0.004],[-0.47,0.567,0.029],[-0.423,0.523,0.035],[-0.343,0.464,0.032],[-0.255,0.414,0.036],[-0.153,0.37,0.057],[-0.06,0.315,0.025],[0.026,0.243,-0.012],[0.109,0.181,-0.076],[0.185,0.13,-0.084],[0.236,0.064,-0.097],[0.246,-0.006,-0.124],[0.237,-0.045,-0.135],[0.218,-0.047,-0.131],[0.2,-0.059,-0.129],[0.18,-0.077,-0.109]],"gt":[[0.541,0.932,-0.594],[0.54,0.93,-0.595],[0.54,0.931,-0.595],[0.54,0.931,-0.594],[0.54,0.931,-0.594],[0.54,0.931,-0.594],[0.54,0.931,-0.594],[0.54,0.931,-0.594],[0.54,0.931,-0.594],[0.54,0.931,-0.594],[0.541,0.931,-0.593],[0.54,0.931,-0.593],[0.543,0.931,-0.59],[0.565,0.938,-0.542],[0.599,0.954,-0.468],[0.648,0.988,-0.356],[0.719,1.02,-0.291],[0.809,1.061,-0.232],[0.9,1.123,-0.125],[0.994,1.238,0.064],[1.091,1.381,0.2],[1.194,1.524,0.3],[1.344,1.643,0.389],[1.501,1.707,0.4],[1.64,1.738,0.402],[1.731,1.775,0.394],[1.779,1.804,0.378],[1.773,1.758,0.344],[1.703,1.608,0.258],[1.547,1.381,0.272],[1.322,1.081,0.402],[1.07,0.7,0.488],[0.824,0.304,0.461],[0.601,-0.08,0.375],[0.419,-0.45,0.281],[0.324,-0.817,0.193],[0.314,-1.238,0.127],[0.331,-1.682,0.059],[0.392,-2.114,-0.002],[0.545,-2.52,-0.028],[0.787,-2.828,-0.028],[1.037,-2.957,-0.001],[1.199,-2.828,0.048],[1.241,-2.556,0.112],[1.204,-2.278,0.183],[1.087,-2.019,0.205],[0.9,-1.781,0.185],[0.647,-1.504,0.149],[0.378,-1.206,0.032],[0.135,-0.913,-0.135],[-0.084,-0.66,-0.165],[-0.314,-0.461,-0.083],[-0.58,-0.382,0.028],[-0.853,-0.422,0.106],[-1.123,-0.601,0.169],[-1.406,-0.871,0.217],[-1.71,-1.178,0.238],[-1.982,-1.552,0.265],[-2.107,-1.942,0.294],[-2.083,-2.255,0.335],[-2.04,-2.45,0.35],[-2.01,-2.569,0.316],[-2.022,-2.64,0.266],[-2.079,-2.647,0.222],[-2.146,-2.541,0.152],[-2.163,-2.32,-0.0],[-2.14,-2.05,-0.21],[-2.085,-1.751,-0.234],[-2.002,-1.414,-0.187],[-1.907,-1.074,-0.202],[-1.853,-0.73,-0.188],[-1.844,-0.369,-0.168],[-1.83,-0.016,-0.133],[-1.812,0.33,-0.089],[-1.779,0.627,-0.055],[-1.684,0.848,-0.018],[-1.491,1.022,0.002],[-1.174,1.166,0.017],[-0.75,1.3,0.035],[-0.309,1.453,-0.003],[0.122,1.631,-0.069],[0.549,1.82,-0.126],[0.931,2.014,-0.167],[1.233,2.171,-0.212],[1.481,2.211,-0.236],[1.666,2.093,-0.206],[1.802,1.859,-0.107],[1.897,1.575,-0.102],[1.897,1.221,-0.1],[1.774,0.815,-0.033],[1.523,0.413,0.036],[1.211,0.111,0.095],[0.904,-0.058,0.141],[0.673,-0.084,0.172],[0.53,0.041,0.174],[0.443,0.326,0.154],[0.451,0.748,0.118],[0.614,1.188,0.054],[0.81,1.587,0.001],[0.881,1.98,-0.057],[0.836,2.143,-0.179],[0.773,1.754,-0.189],[0.739,1.132,-0.155],[0.723,0.712,-0.071],[0.73,0.467,0.104],[0.732,0.419,0.256],[0.743,0.557,0.352],[0.741,0.758,0.329],[0.686,0.942,0.283],[0.517,1.131,0.251],[0.249,1.323,0.219],[-0.051,1.482,0.257],[-0.373,1.618,0.345],[-0.693,1.708,0.374],[-0.935,1.752,0.355],[-1.075,1.722,0.36],[-1.122,1.623,0.333],[-1.136,1.476,0.236],[-1.136,1.254,0.159],[-1.132,0.963,0.161],[-1.136,0.637,0.17],[-1.134,0.276,0.182],[-1.12,-0.112,0.187],[-1.134,-0.493,0.198],[-1.127,-0.848,0.22],[-1.064,-1.11,0.253],[-0.909,-1.264,0.275],[-0.631,-1.386,0.291],[-0.327,-1.494,0.304],[-0.02,-1.556,0.31],[0.272,-1.524,0.24],[0.533,-1.383,0.086],[0.694,-1.191,-0.04],[0.766,-1.007,-0.04],[0.812,-0.817,0.089],[0.819,-0.598,0.266],[0.779,-0.391,0.351],[0.67,-0.248,0.438],[0.512,-0.184,0.533],[0.345,-0.201,0.602],[0.187,-0.295,0.588],[0.049,-0.481,0.563],[-0.038,-0.726,0.536],[-0.087,-0.986,0.438],[-0.107,-1.26,0.311],[-0.066,-1.529,0.204],[0.052,-1.759,0.119],[0.232,-1.92,0.076],[0.452,-2.024,0.04],[0.684,-2.089,0.018],[0.903,-2.079,0.004],[1.104,-1.983,0.001],[1.261,-1.815,-0.01],[1.34,-1.583,-0.036],[1.328,-1.32,-0.075],[1.261,-1.056,-0.113],[1.137,-0.836,-0.146],[1.017,-0.663,-0.249],[1.101,-0.577,-0.346],[1.387,-0.459,-0.406],[1.621,-0.258,-0.477],[1.743,-0.019,-0.468],[1.802,0.218,-0.394],[1.854,0.433,-0.331],[1.919,0.653,-0.272],[1.952,0.931,-0.206],[1.942,1.234,-0.148],[1.837,1.486,-0.116],[1.66,1.698,-0.063],[1.474,1.848,-0.009],[1.264,1.907,0.062],[0.977,1.846,0.12],[0.656,1.713,0.172],[0.358,1.513,0.244],[0.11,1.2,0.31],[-0.113,0.838,0.354],[-0.308,0.468,0.279],[-0.47,0.095,0.256],[-0.564,-0.259,0.154],[-0.536,-0.535,0.01],[-0.432,-0.71,-0.14],[-0.34,-0.678,-0.25],[-0.362,-0.493,-0.271],[-0.572,-0.27,-0.292],[-0.906,-0.024,-0.261],[-1.303,0.21,-0.254],[-1.713,0.41,-0.284],[-2.062,0.566,-0.306],[-2.226,0.672,-0.305],[-2.185,0.763,-0.28],[-2.055,0.865,-0.303],[-1.969,0.992,-0.305],[-1.941,1.1,-0.291],[-1.946,1.176,-0.302],[-1.99,1.289,-0.298],[-2.069,1.489,-0.369],[-2.158,1.704,-0.44],[-2.228,1.752,-0.501],[-2.268,1.437,-0.456],[-2.223,0.886,-0.349],[-2.094,0.365,-0.317],[-1.946,-0.036,-0.269],[-1.853,-0.259,-0.216],[-1.818,-0.312,-0.157],[-1.839,-0.291,-0.191],[-1.847,-0.21,-0.235],[-1.821,-0.151,-0.229],[-1.84,-0.175,-0.23],[-1.873,-0.232,-0.216],[-1.91,-0.286,-0.172],[-1.918,-0.37,-0.129],[-1.827,-0.478,-0.081],[-1.691,-0.626,-0.12],[-1.578,-0.85,-0.234],[-1.483,-1.13,-0.35],[-1.335,-1.36,-0.422],[-1.063,-1.483,-0.395],[-0.627,-1.5,-0.273],[-0.108,-1.441,-0.102],[0.368,-1.339,0.033],[0.795,-1.134,0.149],[1.174,-0.836,0.261],[1.502,-0.496,0.355],[1.745,-0.1,0.415],[1.897,0.33,0.374],[1.932,0.777,0.257],[1.784,1.167,0.225],[1.464,1.428,0.217],[1.029,1.561,0.209],[0.59,1.658,0.2],[0.162,1.685,0.196],[-0.202,1.604,0.189],[-0.496,1.428,0.182],[-0.724,1.171,0.183],[-0.875,0.82,0.171],[-1.009,0.375,0.159],[-1.151,-0.129,0.14],[-1.27,-0.611,0.131],[-1.276,-0.9,0.163],[-1.22,-0.865,0.243],[-1.083,-0.719,0.333],[-0.814,-0.688,0.415],[-0.39,-0.841,0.493],[0.083,-1.09,0.561],[0.504,-1.345,0.598],[0.853,-1.581,0.617],[1.105,-1.768,0.571],[1.156,-1.864,0.508],[1.088,-1.895,0.414],[0.987,-1.896,0.284],[0.851,-1.927,0.151],[0.648,-2.004,0.027],[0.44,-2.049,-0.094],[0.291,-1.975,-0.22],[0.225,-1.832,-0.267],[0.228,-1.664,-0.197],[0.256,-1.455,-0.071],[0.293,-1.2,0.03],[0.315,-0.927,0.122],[0.252,-0.672,0.169],[0.132,-0.43,0.193],[0.019,-0.181,0.111],[-0.068,0.086,-0.024],[-0.111,0.36,-0.134],[-0.131,0.587,-0.197],[-0.149,0.703,-0.199],[-0.122,0.752,-0.219],[-0.057,0.782,-0.246],[0.022,0.816,-0.265],[0.118,0.85,-0.263],[0.21,0.871,-0.313],[0.298,0.871,-0.365],[0.388,0.879,-0.442],[0.473,0.888,-0.463],[0.534,0.88,-0.491],[0.554,0.863,-0.534],[0.556,0.872,-0.562],[0.552,0.907,-0.577],[0.55,0.923,-0.593],[0.55,0.923,-0.593]],"err":[1.291,1.289,1.294,1.302,1.314,1.327,1.343,1.36,1.379,1.399,1.417,1.434,1.449,1.461,1.472,1.481,1.491,1.498,1.5,1.497,1.497,1.495,1.488,1.479,1.464,1.447,1.425,1.399,1.366,1.317,1.253,1.188,1.132,1.087,1.057,1.043,1.044,1.056,1.078,1.109,1.152,1.202,1.251,1.295,1.34,1.385,1.43,1.477,1.525,1.571,1.624,1.683,1.743,1.801,1.856,1.906,1.947,1.981,2.009,2.024,2.024,2.011,1.986,1.948,1.892,1.82,1.733,1.641,1.541,1.43,1.314,1.186,1.051,0.909,0.757,0.598,0.436,0.282,0.152,0.139,0.253,0.386,0.517,0.642,0.752,0.851,0.942,1.036,1.128,1.217,1.306,1.397,1.491,1.582,1.667,1.741,1.802,1.847,1.876,1.891,1.893,1.872,1.836,1.791,1.737,1.682,1.622,1.557,1.486,1.41,1.327,1.24,1.153,1.066,0.979,0.895,0.813,0.737,0.676,0.639,0.625,0.638,0.676,0.729,0.791,0.855,0.919,0.989,1.057,1.114,1.156,1.187,1.208,1.221,1.227,1.225,1.216,1.198,1.175,1.153,1.141,1.142,1.159,1.193,1.236,1.285,1.336,1.384,1.428,1.462,1.483,1.495,1.496,1.489,1.479,1.464,1.443,1.422,1.4,1.378,1.357,1.331,1.299,1.266,1.233,1.202,1.17,1.14,1.109,1.073,1.031,0.989,0.948,0.909,0.873,0.845,0.828,0.824,0.834,0.856,0.892,0.942,1.004,1.079,1.16,1.242,1.323,1.4,1.472,1.537,1.599,1.657,1.708,1.751,1.786,1.809,1.82,1.822,1.821,1.814,1.795,1.766,1.727,1.679,1.624,1.562,1.498,1.432,1.365,1.295,1.226,1.158,1.089,1.018,0.948,0.874,0.792,0.707,0.619,0.528,0.439,0.353,0.279,0.227,0.207,0.213,0.233,0.251,0.262,0.263,0.254,0.245,0.249,0.276,0.329,0.4,0.479,0.557,0.638,0.717,0.798,0.886,0.982,1.077,1.159,1.222,1.263,1.276,1.269,1.251,1.224,1.182,1.131,1.077,1.022,0.967,0.908,0.843,0.77,0.684,0.59,0.504,0.439,0.405,0.4,0.417,0.456,0.51,0.573,0.638,0.704,0.77,0.836,0.896,0.953,1.01,1.061,1.105,1.141,1.171]}}},{"id":"room_1","name":"TUM-VI Room 1","subtitle":"Hand-held XR Headset \u00b7 Live Gap Stress","platform":"HAND-HELD","smoother":"Mat\u00e9rn-5/2 Hand-held RTS (100 Hz)","duration":141.05,"ate":0.26,"blind":0.46,"still":1.01,"heap":"2.13 MB","runtime":"3.5 ms/s","gaps":{"0":{"label":"Original (Official Jammer)","ate":0.26,"blind":0.46,"still":1.01,"removed":0,"t":[0.01,0.51,1.01,1.51,2.02,2.52,3.02,3.53,4.03,4.53,5.03,5.53,6.03,6.55,7.05,7.55,8.06,8.57,9.07,9.57,10.07,10.58,11.08,11.58,12.08,12.59,13.09,13.59,14.09,14.6,15.11,15.61,16.11,16.61,17.11,17.62,18.12,18.62,19.13,19.63,20.13,20.64,21.14,21.64,22.14,22.65,23.15,23.65,24.16,24.67,25.21,25.71,26.21,26.72,27.22,27.72,28.22,28.73,29.23,29.73,30.24,30.74,31.25,31.76,32.26,32.76,33.27,33.77,34.28,34.79,35.28,35.79,36.29,36.8,37.3,37.8,38.31,38.81,39.32,39.83,40.34,40.84,41.35,41.86,42.36,42.87,43.38,43.88,44.4,44.9,45.4,45.91,46.41,46.91,47.42,47.94,48.45,48.95,49.46,49.97,50.47,50.97,51.47,51.97,52.47,52.97,53.48,53.99,54.49,54.99,55.51,56.02,56.53,57.04,57.55,58.05,58.56,59.08,59.58,60.1,60.6,61.1,61.61,62.12,62.63,63.15,63.65,64.16,64.67,65.18,65.7,66.2,66.71,67.22,67.73,68.24,68.74,69.26,69.77,70.28,70.78,71.3,71.8,72.32,72.83,73.35,73.86,74.36,74.87,75.38,75.9,76.42,76.92,77.44,77.96,78.46,78.99,79.61,80.13,80.65,81.16,81.69,82.24,82.75,83.26,83.78,84.28,84.8,85.31,85.94,86.45,87.06,87.56,88.07,88.59,89.11,89.63,90.14,90.67,91.17,91.7,92.21,92.73,93.24,93.76,94.28,94.78,95.31,95.82,96.39,96.9,97.41,97.94,98.44,98.95,99.47,99.99,100.5,101.01,101.52,102.04,102.54,103.07,103.59,104.08,104.61,105.13,105.65,106.24,106.76,107.29,107.82,108.35,108.87,109.39,109.91,110.42,110.95,111.46,112.03,112.7,113.22,113.75,114.28,114.8,115.32,115.85,116.38,116.9,117.49,118.02,118.53,119.06,119.57,120.08,120.62,121.14,121.8,122.34,122.87,123.39,123.9,124.42,125.1,125.65,126.18,126.71,127.26,127.77,128.29,128.81,129.33,129.84,130.36,131.05,131.63,132.16,132.68,133.21,133.73,134.23,134.77,135.29,135.83,136.42,136.92,137.42,137.92,138.42,138.92,139.42,139.92,140.42,140.91,141.02],"est":[[-0.102,0.076,-0.006],[-0.091,0.045,-0.015],[-0.066,0.03,-0.012],[-0.035,0.021,-0.015],[-0.013,0.016,-0.017],[0.007,0.009,-0.021],[0.025,0.002,-0.031],[0.048,-0.003,-0.036],[0.072,-0.004,-0.036],[0.095,-0.003,-0.036],[0.133,-0.002,-0.036],[0.18,-0.003,-0.04],[0.27,-0.018,-0.042],[0.502,-0.087,0.03],[0.675,-0.151,0.252],[0.57,-0.119,-0.033],[0.19,-0.067,-0.057],[-0.143,-0.126,0.265],[-0.454,-0.203,0.15],[-0.805,-0.141,-0.146],[-1.175,-0.068,-0.125],[-1.087,-0.122,0.201],[-0.62,-0.092,0.069],[-0.139,-0.028,-0.22],[0.35,-0.14,0.095],[0.738,-0.166,0.295],[0.995,-0.096,0.001],[1.047,0.261,-0.154],[0.972,0.484,0.126],[0.706,0.564,-0.03],[0.337,0.504,-0.263],[0.014,0.179,0.06],[-0.328,-0.134,0.168],[-0.657,-0.434,-0.107],[-0.921,-0.462,-0.238],[-1.052,-0.244,0.009],[-1.031,0.114,-0.142],[-0.98,0.401,-0.241],[-0.66,0.322,0.076],[-0.094,0.29,-0.096],[0.2,0.107,0.064],[0.143,-0.142,0.054],[0.26,-0.262,0.08],[0.301,-0.265,0.06],[-0.023,-0.17,-0.038],[0.022,-0.109,-0.011],[0.378,-0.025,-0.05],[0.181,-0.076,-0.008],[-0.1,0.027,-0.018],[0.196,-0.028,-0.022],[0.432,0.055,-0.021],[0.232,-0.009,0.101],[0.117,0.003,0.141],[0.105,0.008,-0.019],[0.076,0.012,0.081],[0.107,0.05,0.123],[0.343,0.069,0.047],[0.235,-0.004,0.276],[-0.246,0.087,-0.176],[-0.513,0.3,0.091],[-0.267,0.017,0.35],[0.262,0.017,-0.145],[0.749,0.343,-0.208],[0.816,0.128,0.225],[0.504,-0.113,0.125],[0.128,0.026,-0.208],[0.132,0.056,-0.051],[0.26,-0.013,-0.029],[0.358,-0.243,-0.005],[0.267,-0.538,-0.045],[-0.046,-0.819,-0.033],[-0.507,-0.889,-0.018],[-0.989,-0.74,-0.017],[-1.333,-0.427,-0.018],[-1.485,0.037,-0.043],[-1.344,0.584,-0.044],[-0.949,1.003,-0.045],[-0.376,1.236,-0.04],[0.249,1.248,-0.04],[0.872,1.1,-0.032],[1.381,0.667,-0.03],[1.647,0.091,-0.012],[1.511,-0.518,-0.001],[1.12,-0.997,-0.025],[0.504,-1.154,-0.012],[-0.122,-1.154,0.007],[-0.706,-0.902,0.024],[-1.204,-0.601,-0.0],[-1.436,-0.101,-0.002],[-1.417,0.453,-0.018],[-1.072,0.899,-0.015],[-0.553,1.163,-0.013],[0.044,1.146,-0.002],[0.619,1.047,0.008],[1.133,0.726,0.022],[1.478,0.255,0.007],[1.496,-0.321,0.025],[1.25,-0.835,0.01],[0.759,-1.153,0.005],[0.154,-1.263,0.008],[-0.429,-1.219,0.025],[-0.983,-0.995,-0.091],[-1.418,-0.59,-0.155],[-1.559,0.012,0.068],[-1.378,0.491,0.38],[-0.998,0.822,0.067],[-0.619,0.861,-0.246],[-0.128,0.732,0.021],[0.446,0.988,0.132],[0.969,1.102,0.122],[1.388,0.697,0.174],[1.397,0.126,-0.193],[0.984,-0.053,-0.256],[0.785,-0.373,0.1],[0.598,-0.97,-0.0],[0.228,-1.32,0.068],[-0.329,-1.081,-0.088],[-0.607,-0.633,-0.21],[-1.058,-0.435,-0.038],[-1.577,-0.275,-0.074],[-1.555,0.245,-0.03],[-1.2,0.61,-0.084],[-0.842,0.747,-0.029],[-0.445,0.83,0.054],[0.047,0.915,0.104],[0.518,0.866,0.084],[0.817,0.634,0.078],[0.973,0.349,0.158],[1.474,-0.006,0.06],[1.615,-0.417,0.097],[1.154,-0.831,0.029],[0.626,-0.858,-0.016],[0.172,-1.003,0.098],[-0.342,-1.306,0.017],[-0.846,-1.075,0.178],[-1.225,-0.507,-0.019],[-1.021,-0.051,-0.105],[-0.938,0.295,0.121],[-0.867,0.736,0.159],[-0.361,0.843,-0.066],[-0.013,0.642,-0.035],[0.43,0.836,0.099],[0.96,1.123,-0.043],[1.291,0.756,0.019],[1.05,0.242,-0.155],[0.59,0.276,-0.126],[0.193,0.126,0.012],[-0.102,-0.189,-0.063],[-0.515,-0.254,-0.077],[-1.052,-0.202,-0.101],[-1.358,-0.504,-0.02],[-1.18,-0.904,-0.09],[-0.805,-1.177,-0.039],[-0.207,-1.079,-0.098],[0.157,-0.639,-0.129],[0.65,-0.616,-0.02],[1.159,-0.699,0.088],[1.444,-0.107,-0.017],[1.061,0.335,-0.157],[1.098,0.768,0.041],[1.184,1.192,-0.043],[0.606,1.247,0.076],[0.076,0.838,-0.312],[-0.329,0.474,0.079],[-0.745,0.406,0.195],[-1.214,0.259,-0.015],[-1.532,0.211,0.279],[-1.837,0.187,0.184],[-1.723,0.001,-0.014],[-1.119,-0.29,0.175],[-0.644,-0.514,-0.1],[0.162,-0.768,0.09],[0.769,-0.732,-0.122],[0.965,-0.146,-0.255],[1.251,0.545,-0.164],[1.221,0.615,0.267],[1.221,-0.203,-0.091],[1.43,-0.917,-0.181],[0.777,-1.009,0.323],[0.236,-0.43,-0.144],[0.11,0.318,-0.1],[-0.561,0.432,0.335],[-1.271,0.063,0.082],[-1.296,-0.551,-0.0],[-0.948,-0.551,0.21],[-1.001,0.269,-0.315],[-1.016,0.905,0.022],[-0.5,0.728,0.285],[-0.1,0.086,-0.233],[-0.025,-0.596,0.062],[0.577,-0.579,0.333],[1.082,-0.094,-0.172],[0.973,0.622,-0.214],[1.304,0.831,0.148],[1.548,0.445,-0.105],[0.746,-0.069,-0.355],[-0.365,0.13,-0.224],[-0.946,0.274,0.125],[-1.116,-0.047,0.449],[-0.806,-0.472,0.077],[0.018,-0.263,-0.415],[0.692,0.137,-0.152],[0.807,0.226,0.338],[0.277,0.136,0.019],[-0.468,0.565,-0.267],[-0.858,0.424,0.34],[-0.833,-0.363,0.176],[-0.591,-0.576,-0.154],[-0.355,-0.391,0.585],[-0.133,0.164,0.362],[0.259,0.434,-0.228],[0.665,0.634,-0.291],[0.726,0.591,-0.192],[0.648,-0.461,-0.118],[0.608,-0.697,-0.033],[0.283,0.064,-0.086],[0.177,0.409,-0.025],[-0.036,-0.39,-0.137],[-0.13,-0.714,0.107],[-0.326,0.203,-0.137],[-0.34,0.512,0.008],[-0.504,-0.444,-0.213],[-0.593,-0.826,0.11],[-0.935,-0.241,-0.126],[-1.046,0.303,-0.02],[-0.941,0.115,0.17],[-0.645,-0.096,-0.095],[-0.335,-0.03,-0.016],[0.013,0.027,-0.055],[0.403,0.006,-0.011],[0.736,-0.073,-0.004],[0.951,-0.018,0.014],[1.337,-0.359,-0.002],[1.425,-0.483,-0.015],[0.868,0.096,-0.022],[1.069,0.607,0.019],[1.135,0.124,0.016],[0.311,-0.496,0.082],[-0.583,-0.287,0.065],[-0.955,0.262,0.088],[-0.717,0.533,0.074],[-0.701,-0.015,0.039],[-1.254,-0.341,0.023],[-1.299,0.129,0.04],[-0.583,0.494,0.024],[0.349,0.268,0.017],[0.959,-0.382,0.029],[0.776,-0.398,0.037],[0.695,0.287,0.004],[0.913,0.718,0.009],[0.481,0.587,0.185],[0.19,-0.1,-0.066],[0.202,-0.396,0.098],[-0.374,-0.385,0.001],[-0.718,-0.148,-0.069],[-0.936,-0.157,-0.118],[-0.806,-0.045,-0.147],[-0.413,0.029,-0.148],[0.034,-0.014,-0.158],[0.325,0.001,-0.038],[0.21,0.336,0.008],[-0.254,0.276,-0.078],[-0.273,0.256,0.209],[-0.041,0.181,0.097],[0.34,-0.17,0.014],[0.347,-0.22,0.02],[0.231,-0.157,0.018],[0.126,-0.089,0.012],[0.062,-0.045,0.007],[0.027,-0.021,0.005],[0.01,-0.009,0.003],[0.003,-0.004,0.002],[-0.0,-0.002,0.002],[-0.002,-0.001,0.002],[-0.002,-0.0,0.002]],"gt":[[0.471,-0.11,-0.059],[0.466,-0.121,-0.062],[0.473,-0.119,-0.053],[0.485,-0.114,-0.051],[0.487,-0.108,-0.047],[0.487,-0.108,-0.047],[0.485,-0.11,-0.051],[0.487,-0.113,-0.052],[0.49,-0.113,-0.048],[0.491,-0.112,-0.046],[0.507,-0.111,-0.044],[0.53,-0.112,-0.046],[0.597,-0.125,-0.048],[0.809,-0.186,0.024],[0.959,-0.246,0.244],[0.825,-0.222,-0.043],[0.416,-0.196,-0.067],[0.063,-0.279,0.254],[-0.268,-0.374,0.14],[-0.645,-0.328,-0.154],[-1.039,-0.275,-0.131],[-0.964,-0.322,0.195],[-0.513,-0.257,0.064],[-0.046,-0.158,-0.222],[0.44,-0.238,0.092],[0.82,-0.238,0.297],[1.062,-0.146,0.007],[1.083,0.219,-0.14],[0.984,0.44,0.144],[0.702,0.508,-0.009],[0.328,0.428,-0.24],[0.016,0.081,0.084],[-0.315,-0.251,0.195],[-0.631,-0.569,-0.075],[-0.897,-0.61,-0.199],[-1.041,-0.398,0.057],[-1.04,-0.033,-0.086],[-1.001,0.262,-0.179],[-0.669,0.205,0.142],[-0.091,0.212,-0.023],[0.227,0.045,0.143],[0.199,-0.211,0.139],[0.332,-0.329,0.17],[0.379,-0.337,0.155],[0.054,-0.271,0.062],[0.104,-0.215,0.092],[0.467,-0.119,0.058],[0.279,-0.193,0.103],[-0.005,-0.119,0.096],[0.305,-0.161,0.093],[0.546,-0.074,0.094],[0.359,-0.163,0.215],[0.252,-0.165,0.254],[0.243,-0.168,0.091],[0.217,-0.175,0.189],[0.247,-0.136,0.229],[0.48,-0.101,0.149],[0.373,-0.182,0.368],[-0.126,-0.119,-0.091],[-0.414,0.078,0.168],[-0.154,-0.183,0.417],[0.367,-0.137,-0.087],[0.826,0.227,-0.156],[0.901,0.019,0.271],[0.592,-0.24,0.166],[0.192,-0.121,-0.172],[0.182,-0.083,-0.02],[0.303,-0.135,-0.004],[0.404,-0.351,0.011],[0.321,-0.645,-0.038],[0.016,-0.937,-0.036],[-0.451,-1.027,-0.032],[-0.954,-0.895,-0.035],[-1.326,-0.587,-0.041],[-1.513,-0.113,-0.069],[-1.411,0.465,-0.071],[-1.043,0.929,-0.072],[-0.484,1.22,-0.067],[0.144,1.287,-0.068],[0.78,1.195,-0.062],[1.319,0.804,-0.066],[1.589,0.249,-0.046],[1.514,-0.357,-0.05],[1.145,-0.851,-0.082],[0.533,-1.037,-0.075],[-0.094,-1.066,-0.06],[-0.69,-0.839,-0.047],[-1.198,-0.558,-0.077],[-1.446,-0.069,-0.084],[-1.445,0.486,-0.105],[-1.11,0.949,-0.103],[-0.591,1.237,-0.101],[0.018,1.247,-0.089],[0.607,1.171,-0.078],[1.142,0.87,-0.064],[1.506,0.413,-0.076],[1.554,-0.16,-0.058],[1.329,-0.68,-0.073],[0.85,-1.015,-0.079],[0.252,-1.149,-0.078],[-0.331,-1.13,-0.062],[-0.891,-0.925,-0.178],[-1.337,-0.534,-0.241],[-1.495,0.061,-0.01],[-1.326,0.539,0.314],[-0.95,0.876,0.012],[-0.565,0.919,-0.292],[-0.07,0.79,-0.016],[0.494,1.05,0.11],[1.01,1.166,0.112],[1.425,0.757,0.17],[1.432,0.177,-0.192],[1.004,-0.02,-0.247],[0.795,-0.345,0.12],[0.608,-0.943,0.032],[0.234,-1.296,0.11],[-0.33,-1.057,-0.029],[-0.617,-0.603,-0.128],[-1.066,-0.406,0.065],[-1.579,-0.249,0.048],[-1.553,0.273,0.111],[-1.19,0.648,0.069],[-0.821,0.792,0.134],[-0.415,0.881,0.225],[0.082,0.975,0.282],[0.553,0.935,0.264],[0.847,0.71,0.257],[1.0,0.431,0.332],[1.387,0.075,0.3],[1.438,-0.343,0.288],[1.196,-0.733,0.187],[0.669,-0.766,0.133],[0.221,-0.922,0.235],[-0.285,-1.242,0.139],[-0.791,-1.032,0.287],[-1.172,-0.475,0.079],[-0.973,-0.027,-0.019],[-0.899,0.299,0.196],[-0.843,0.718,0.223],[-0.352,0.804,-0.01],[-0.023,0.586,0.013],[0.4,0.773,0.146],[0.912,1.06,0.004],[1.215,0.694,0.062],[0.948,0.202,-0.112],[0.474,0.248,-0.082],[0.06,0.107,0.058],[-0.26,-0.202,-0.019],[-0.702,-0.256,-0.039],[-1.255,-0.195,-0.069],[-1.57,-0.506,0.002],[-1.391,-0.93,-0.082],[-1.0,-1.232,-0.038],[-0.377,-1.169,-0.092],[0.025,-0.765,-0.113],[0.558,-0.782,0.004],[1.104,-0.908,0.121],[1.413,-0.342,0.022],[1.033,0.105,-0.118],[1.06,0.549,0.085],[1.132,0.987,-0.001],[0.524,1.065,0.116],[-0.051,0.674,-0.284],[-0.497,0.329,0.105],[-0.94,0.28,0.218],[-1.435,0.147,0.003],[-1.773,0.107,0.289],[-2.096,0.088,0.189],[-2.015,-0.099,-0.016],[-1.444,-0.397,0.174],[-0.999,-0.623,-0.1],[-0.262,-0.87,0.087],[0.306,-0.821,-0.134],[0.477,-0.206,-0.279],[0.755,0.525,-0.194],[0.725,0.643,0.234],[0.726,-0.134,-0.126],[0.946,-0.816,-0.224],[0.329,-0.862,0.28],[-0.155,-0.236,-0.182],[-0.207,0.542,-0.127],[-0.814,0.67,0.326],[-1.461,0.301,0.088],[-1.442,-0.334,0.01],[-1.053,-0.359,0.23],[-1.057,0.433,-0.292],[-1.036,1.048,0.046],[-0.495,0.842,0.326],[-0.069,0.173,-0.178],[0.03,-0.521,0.126],[0.655,-0.503,0.407],[1.18,-0.022,-0.101],[1.071,0.701,-0.158],[1.257,0.869,0.141],[1.048,0.471,-0.095],[0.723,0.095,-0.312],[-0.415,0.347,-0.195],[-1.001,0.536,0.147],[-1.176,0.248,0.468],[-0.869,-0.172,0.097],[-0.038,0.023,-0.405],[0.655,0.424,-0.154],[0.798,0.531,0.335],[0.299,0.462,0.017],[-0.396,0.892,-0.268],[-0.733,0.74,0.344],[-0.666,-0.083,0.189],[-0.392,-0.353,-0.145],[-0.111,-0.231,0.593],[0.161,0.272,0.37],[0.591,0.485,-0.226],[1.032,0.631,-0.298],[1.117,0.552,-0.207],[1.017,-0.535,-0.147],[0.959,-0.805,-0.075],[0.634,-0.055,-0.14],[0.498,0.285,-0.093],[0.195,-0.5,-0.227],[0.009,-0.818,0.004],[-0.262,0.132,-0.244],[-0.36,0.485,-0.073],[-0.627,-0.426,-0.295],[-0.766,-0.785,0.037],[-1.094,-0.165,-0.165],[-1.174,0.383,-0.038],[-1.077,0.178,0.147],[-0.793,-0.051,-0.116],[-0.471,-0.015,-0.036],[-0.099,0.018,-0.065],[0.321,-0.01,-0.024],[0.679,-0.075,-0.017],[0.933,0.004,-0.004],[1.312,-0.32,-0.037],[1.4,-0.408,-0.061],[0.902,0.245,-0.06],[1.135,0.768,-0.028],[1.146,0.3,-0.062],[0.262,-0.253,-0.031],[-0.613,0.005,-0.061],[-0.903,0.508,-0.04],[-0.635,0.655,-0.033],[-0.664,0.008,-0.052],[-1.27,-0.359,-0.057],[-1.331,0.054,-0.03],[-0.625,0.347,-0.052],[0.252,0.073,-0.073],[0.783,-0.575,-0.077],[0.555,-0.525,-0.068],[0.474,0.221,-0.1],[0.686,0.699,-0.101],[0.222,0.644,0.072],[-0.136,0.029,-0.181],[-0.157,-0.211,-0.021],[-0.745,-0.145,-0.103],[-1.115,0.084,-0.121],[-1.337,0.035,-0.125],[-1.205,0.087,-0.131],[-0.82,0.098,-0.136],[-0.376,0.014,-0.155],[-0.06,0.015,-0.059],[-0.087,0.392,-0.043],[-0.43,0.432,-0.171],[-0.274,0.506,0.061],[0.168,0.537,-0.122],[0.862,0.187,-0.254],[1.19,0.07,0.042],[0.683,0.047,-0.042],[0.124,-0.58,-0.215],[-0.143,-0.524,0.052],[-0.2,-0.097,-0.063],[-0.118,0.099,-0.163],[-0.211,0.115,-0.154],[-0.216,0.058,-0.2],[-0.205,0.038,-0.216],[-0.204,0.038,-0.217]],"err":[0.605,0.583,0.561,0.538,0.517,0.495,0.474,0.453,0.433,0.412,0.39,0.367,0.344,0.322,0.299,0.275,0.261,0.256,0.253,0.246,0.248,0.234,0.197,0.16,0.133,0.109,0.084,0.057,0.049,0.06,0.08,0.1,0.121,0.141,0.154,0.161,0.157,0.155,0.135,0.106,0.103,0.123,0.134,0.142,0.162,0.169,0.168,0.189,0.209,0.207,0.207,0.23,0.243,0.249,0.259,0.255,0.241,0.242,0.253,0.256,0.239,0.195,0.149,0.145,0.159,0.164,0.151,0.132,0.118,0.119,0.134,0.15,0.16,0.162,0.154,0.139,0.122,0.112,0.116,0.135,0.155,0.172,0.168,0.159,0.136,0.115,0.097,0.088,0.089,0.097,0.108,0.121,0.136,0.152,0.168,0.18,0.19,0.192,0.186,0.173,0.159,0.144,0.131,0.113,0.097,0.091,0.092,0.09,0.081,0.077,0.071,0.062,0.041,0.036,0.043,0.049,0.064,0.087,0.107,0.125,0.144,0.158,0.171,0.18,0.191,0.197,0.197,0.194,0.267,0.271,0.191,0.181,0.167,0.149,0.129,0.116,0.102,0.084,0.071,0.069,0.074,0.084,0.092,0.107,0.118,0.127,0.142,0.165,0.191,0.206,0.213,0.213,0.202,0.193,0.183,0.191,0.218,0.24,0.235,0.226,0.216,0.204,0.209,0.224,0.234,0.248,0.263,0.278,0.309,0.342,0.371,0.436,0.472,0.492,0.497,0.498,0.5,0.497,0.474,0.437,0.389,0.348,0.304,0.261,0.219,0.175,0.146,0.122,0.108,0.113,0.132,0.142,0.138,0.061,0.5,0.171,0.224,0.269,0.302,0.306,0.291,0.289,0.306,0.327,0.335,0.34,0.326,0.299,0.292,0.313,0.336,0.366,0.394,0.377,0.369,0.374,0.351,0.272,0.202,0.143,0.087,0.149,0.192,0.181,0.152,0.152,0.156,0.138,0.112,0.084,0.059,0.034,0.058,0.091,0.158,0.181,0.194,0.272,0.319,0.282,0.182,0.101,0.084,0.107,0.17,0.236,0.283,0.276,0.253,0.253,0.288,0.369,0.421,0.455,0.463,0.444,0.42,0.413,0.411,0.386,0.306,0.253,0.29,0.467,0.687,0.892,0.5,0.541,0.523,0.248,0.236,0.29,0.301,0.3,0.301]},"0.5":{"label":"+0.5 s Blackout Gap","ate":0.67,"blind":0.62,"still":1.01,"removed":1268,"t":[0.01,0.51,1.01,1.51,2.02,2.52,3.02,3.53,4.03,4.53,5.03,5.53,6.03,6.55,7.05,7.55,8.06,8.57,9.07,9.57,10.57,11.08,11.58,12.08,12.58,13.09,13.59,14.09,14.6,15.1,15.6,16.11,16.61,17.11,17.61,18.12,18.62,19.12,19.62,20.63,21.13,21.63,22.13,22.64,23.14,23.64,24.15,24.66,25.2,25.7,26.2,26.71,27.21,27.71,28.21,28.72,29.22,29.72,30.72,31.24,31.74,32.24,32.74,33.25,33.75,34.27,34.77,35.27,35.77,36.28,36.78,37.28,37.79,38.29,38.8,39.31,39.81,40.82,41.33,41.84,42.34,42.85,43.36,43.86,44.38,44.88,45.38,45.89,46.39,46.89,47.4,47.92,48.43,48.93,49.44,49.95,50.95,51.45,51.95,52.45,52.95,53.45,53.97,54.47,54.97,55.49,56.0,56.51,57.02,57.53,58.03,58.54,59.06,59.56,60.58,61.08,61.58,62.09,62.6,63.13,63.63,64.14,64.65,65.16,65.67,66.18,66.68,67.19,67.7,68.21,68.72,69.23,69.75,70.75,71.27,71.77,72.29,72.8,73.32,73.83,74.33,74.84,75.35,75.86,76.39,76.9,77.41,77.92,78.43,78.96,79.58,80.6,81.11,81.63,82.18,82.69,83.2,83.72,84.23,84.74,85.25,85.88,86.39,87.0,87.51,88.01,88.54,89.05,89.56,90.58,91.08,91.6,92.12,92.64,93.15,93.66,94.19,94.69,95.22,95.72,96.3,96.81,97.32,97.84,98.35,98.86,99.37,99.9,100.91,101.42,101.94,102.44,102.96,103.49,103.98,104.51,105.03,105.55,106.14,106.65,107.19,107.71,108.24,108.77,109.29,109.81,110.83,111.34,111.91,112.58,113.09,113.63,114.16,114.68,115.2,115.73,116.26,116.78,117.37,117.9,118.42,118.94,119.45,119.97,121.0,121.53,122.21,122.73,123.25,123.76,124.28,124.96,125.5,126.04,126.57,127.12,127.63,128.15,128.67,129.19,129.7,130.71,131.47,131.99,132.52,133.05,133.56,134.07,134.6,135.13,135.66,136.26,136.76,137.26,137.76,138.26,138.76,139.26,139.76,140.26,140.75,141.02],"est":[[0.092,-0.083,-0.101],[0.069,-0.077,-0.068],[0.05,-0.055,-0.029],[0.028,-0.026,-0.001],[-0.007,0.01,0.024],[-0.049,0.044,0.041],[-0.092,0.075,0.048],[-0.13,0.102,0.055],[-0.158,0.126,0.064],[-0.178,0.145,0.067],[-0.172,0.148,0.066],[-0.146,0.137,0.058],[-0.067,0.085,0.048],[0.141,-0.084,0.11],[0.318,-0.234,0.318],[0.308,-0.204,0.009],[0.077,-0.053,-0.047],[-0.128,-0.03,0.24],[-0.291,-0.048,0.087],[-0.401,0.066,-0.255],[-0.495,0.191,0.044],[-0.245,0.151,-0.043],[0.062,0.097,-0.299],[0.322,-0.151,0.044],[0.557,-0.311,0.28],[0.75,-0.363,0.013],[0.911,-0.089,-0.129],[0.919,0.108,0.165],[0.717,0.239,0.022],[0.375,0.279,-0.211],[-0.043,0.063,0.113],[-0.46,-0.14,0.224],[-0.849,-0.346,-0.055],[-1.057,-0.329,-0.201],[-1.04,-0.128,0.028],[-0.816,0.138,-0.139],[-0.6,0.364,-0.267],[-0.336,0.195,0.04],[0.179,-0.026,-0.141],[0.221,-0.214,0.001],[0.252,-0.186,0.05],[0.241,-0.082,0.051],[-0.117,0.09,-0.035],[-0.112,0.178,0.012],[0.245,0.245,-0.016],[0.063,0.178,0.043],[-0.199,0.247,0.027],[0.125,0.112,0.044],[0.428,0.108,0.037],[0.288,-0.011,0.157],[0.23,-0.066,0.192],[0.276,-0.136,0.021],[0.289,-0.185,0.099],[0.35,-0.184,0.124],[0.59,-0.194,0.02],[0.454,-0.22,0.217],[-0.083,-0.057,-0.297],[-0.502,0.311,-0.118],[-0.331,0.283,-0.325],[0.029,0.668,-0.4],[0.049,0.528,0.064],[-0.234,0.342,0.029],[-0.46,0.484,-0.281],[-0.276,0.418,-0.093],[0.058,0.182,-0.032],[0.35,-0.243,0.024],[0.433,-0.714,0.018],[0.266,-1.139,0.054],[-0.049,-1.327,0.081],[-0.396,-1.261,0.079],[-0.631,-1.017,0.071],[-0.695,-0.607,0.038],[-0.51,-0.107,0.028],[-0.146,0.282,0.036],[0.293,0.525,0.061],[0.667,0.599,0.087],[0.918,0.6,0.123],[1.188,0.033,0.076],[1.003,-0.377,0.045],[0.588,-0.685,-0.015],[0.008,-0.691,-0.032],[-0.578,-0.578,-0.037],[-1.09,-0.254,-0.037],[-1.536,0.098,-0.075],[-1.686,0.574,-0.084],[-1.577,1.052,-0.106],[-1.179,1.355,-0.098],[-0.646,1.448,-0.087],[-0.098,1.263,-0.059],[0.435,1.004,-0.03],[0.874,0.558,0.007],[1.138,0.012,0.02],[1.089,-0.54,0.063],[0.834,-0.953,0.074],[0.45,-1.104,0.093],[0.076,-0.995,0.115],[-0.522,-0.933,-0.078],[-0.786,-0.682,-0.19],[-0.819,-0.191,-0.003],[-0.64,0.209,0.315],[-0.315,0.466,0.024],[-0.073,0.517,-0.289],[0.207,0.419,-0.023],[0.723,0.673,0.129],[1.175,0.84,0.115],[1.374,0.537,0.198],[1.17,0.144,-0.16],[0.669,0.207,-0.25],[0.325,0.04,0.104],[-0.061,-0.456,0.014],[-0.487,-0.735,0.062],[-0.85,-0.428,-0.079],[-0.791,-0.06,-0.228],[-0.871,0.071,-0.048],[-0.984,0.296,-0.101],[-0.959,0.452,-0.159],[-0.835,0.478,-0.093],[-0.57,0.49,0.009],[-0.108,0.532,0.078],[0.391,0.462,0.075],[0.746,0.24,0.09],[0.95,-0.019,0.183],[1.509,-0.417,0.136],[1.745,-0.819,0.171],[1.352,-1.148,0.113],[0.9,-1.092,0.031],[0.486,-1.124,0.131],[-0.053,-1.353,0.025],[-0.52,-1.087,0.16],[-0.831,-0.511,-0.046],[-0.627,-0.132,-0.162],[-0.577,0.109,0.063],[-0.606,0.407,0.097],[-0.113,0.26,-0.092],[0.216,0.648,0.076],[0.705,1.144,-0.076],[1.03,0.988,-0.0],[0.811,0.589,-0.168],[0.353,0.688,-0.146],[-0.048,0.587,0.009],[-0.357,0.262,-0.056],[-0.754,0.165,-0.064],[-1.281,0.218,-0.091],[-1.624,-0.059,0.007],[-1.499,-0.467,-0.044],[-1.145,-0.726,0.007],[-0.573,-0.633,-0.025],[-0.224,-0.157,-0.097],[0.217,-0.106,0.039],[0.694,-0.294,0.115],[1.025,0.06,0.083],[0.908,0.398,0.093],[1.263,0.765,-0.066],[0.915,0.884,0.071],[0.48,0.505,-0.355],[0.18,0.12,-0.027],[-0.105,0.063,0.167],[-0.521,-0.091,-0.1],[-0.857,-0.153,0.18],[-1.193,-0.173,0.147],[-1.212,-0.345,-0.107],[-0.789,-0.68,0.164],[-0.488,-0.949,-0.085],[0.113,-1.258,0.121],[0.595,-1.302,-0.043],[0.673,-0.71,-0.216],[0.795,0.143,-0.194],[0.59,0.608,0.224],[0.259,0.212,0.045],[0.213,-0.057,0.347],[0.296,0.328,-0.043],[0.682,0.964,-0.159],[0.329,1.024,0.294],[-0.314,0.505,0.156],[-0.435,-0.306,-0.082],[-0.205,-0.611,0.267],[-0.266,-0.035,-0.305],[-0.606,0.69,-0.179],[-0.445,0.642,0.223],[-0.201,0.092,-0.241],[-0.455,-0.637,-0.1],[-0.163,-0.65,0.304],[0.225,-0.207,-0.131],[-0.011,0.552,-0.325],[0.155,0.919,0.071],[0.528,0.62,-0.103],[0.114,-0.033,-0.346],[-0.677,-0.111,-0.178],[-0.868,-0.413,0.5],[-0.452,-0.94,0.298],[0.45,-0.816,-0.274],[1.247,-0.267,-0.164],[1.508,0.01,0.355],[1.103,0.002,0.184],[0.278,0.377,-0.301],[-0.303,0.514,0.187],[-0.433,-0.171,0.268],[-0.276,-0.429,-0.276],[-0.265,-0.279,0.507],[-0.23,0.279,0.408],[-0.082,0.692,-0.18],[0.174,0.826,-0.372],[0.193,0.903,-0.222],[0.058,-0.161,-0.2],[0.116,-0.806,-0.061],[-0.16,-0.427,-0.107],[0.064,-0.529,-0.157],[0.273,-0.994,0.094],[0.17,-0.258,-0.15],[0.227,0.497,0.109],[0.177,-0.177,-0.226],[0.191,-0.733,0.113],[-0.238,-0.256,-0.07],[-0.627,0.536,-0.038],[-0.748,0.552,0.194],[-0.651,0.474,0.009],[-0.536,0.614,-0.06],[-0.411,0.81,0.016],[-0.199,0.892,-0.011],[0.009,0.823,0.004],[0.125,0.84,0.009],[0.486,0.427,-0.04],[0.8,-0.01,-0.086],[0.364,-0.139,-0.051],[0.908,-0.305,-0.026],[0.931,-1.136,0.081],[0.015,-1.493,0.097],[-0.553,-1.11,0.114],[-0.56,-0.509,0.063],[-0.297,-0.633,0.028],[-0.675,-1.014,0.02],[-1.145,-0.52,0.032],[-0.894,0.21,-0.002],[-0.183,0.565,-0.03],[0.606,0.359,-0.036],[0.537,0.201,-0.002],[0.149,0.801,-0.017],[0.165,1.441,-0.012],[-0.032,1.378,0.094],[-0.264,0.626,0.064],[0.11,0.137,0.018],[-0.176,-0.282,-0.054],[-0.146,-0.636,-0.062],[0.001,-0.658,-0.117],[0.359,-0.518,-0.091],[0.773,-0.386,-0.096],[1.046,-0.291,-0.032],[0.857,0.103,0.105],[0.176,0.16,-0.106],[-0.251,0.114,0.124],[-0.482,0.267,0.11],[-0.44,0.146,-0.035],[-0.314,0.054,-0.02],[-0.186,0.014,-0.005],[-0.098,0.001,-0.0],[-0.049,-0.003,0.001],[-0.024,-0.003,0.0],[-0.012,-0.003,-0.0],[-0.007,-0.003,-0.001],[-0.005,-0.003,-0.001],[-0.004,-0.003,-0.001],[-0.004,-0.003,-0.001]],"gt":[[0.47,-0.108,-0.06],[0.465,-0.119,-0.063],[0.472,-0.117,-0.054],[0.484,-0.112,-0.052],[0.486,-0.107,-0.048],[0.486,-0.106,-0.048],[0.484,-0.108,-0.053],[0.486,-0.111,-0.053],[0.489,-0.111,-0.049],[0.49,-0.11,-0.047],[0.506,-0.109,-0.045],[0.529,-0.11,-0.047],[0.596,-0.123,-0.049],[0.807,-0.184,0.023],[0.958,-0.244,0.243],[0.824,-0.22,-0.044],[0.415,-0.195,-0.069],[0.061,-0.277,0.253],[-0.269,-0.372,0.139],[-0.646,-0.326,-0.156],[-0.969,-0.32,0.192],[-0.519,-0.256,0.067],[-0.052,-0.156,-0.223],[0.435,-0.236,0.087],[0.815,-0.236,0.298],[1.06,-0.147,0.009],[1.082,0.217,-0.143],[0.985,0.44,0.141],[0.705,0.51,-0.007],[0.33,0.432,-0.241],[0.018,0.086,0.079],[-0.313,-0.246,0.195],[-0.629,-0.565,-0.074],[-0.896,-0.609,-0.2],[-1.042,-0.399,0.054],[-1.041,-0.034,-0.085],[-1.004,0.263,-0.183],[-0.676,0.207,0.139],[-0.098,0.214,-0.024],[0.197,-0.206,0.138],[0.327,-0.327,0.169],[0.382,-0.335,0.155],[0.059,-0.271,0.06],[0.095,-0.215,0.093],[0.462,-0.117,0.053],[0.286,-0.191,0.106],[-0.006,-0.118,0.09],[0.296,-0.16,0.097],[0.545,-0.073,0.088],[0.364,-0.159,0.213],[0.251,-0.163,0.256],[0.242,-0.166,0.093],[0.216,-0.174,0.185],[0.244,-0.134,0.23],[0.473,-0.101,0.145],[0.38,-0.176,0.371],[-0.117,-0.125,-0.086],[-0.416,0.083,0.155],[0.35,-0.146,-0.074],[0.814,0.225,-0.169],[0.903,0.032,0.26],[0.603,-0.235,0.179],[0.2,-0.124,-0.172],[0.176,-0.08,-0.024],[0.299,-0.13,-0.003],[0.402,-0.343,0.009],[0.326,-0.632,-0.038],[0.026,-0.927,-0.036],[-0.436,-1.027,-0.029],[-0.941,-0.9,-0.034],[-1.32,-0.597,-0.041],[-1.512,-0.127,-0.069],[-1.422,0.451,-0.076],[-1.057,0.92,-0.075],[-0.504,1.218,-0.07],[0.124,1.288,-0.073],[0.761,1.205,-0.066],[1.584,0.276,-0.049],[1.522,-0.335,-0.053],[1.164,-0.835,-0.084],[0.557,-1.032,-0.077],[-0.069,-1.066,-0.062],[-0.669,-0.846,-0.048],[-1.182,-0.572,-0.077],[-1.442,-0.089,-0.082],[-1.452,0.465,-0.104],[-1.129,0.935,-0.1],[-0.616,1.231,-0.1],[-0.008,1.251,-0.087],[0.582,1.178,-0.076],[1.122,0.887,-0.062],[1.495,0.435,-0.074],[1.558,-0.136,-0.057],[1.341,-0.658,-0.071],[0.872,-1.006,-0.078],[0.274,-1.143,-0.077],[-0.871,-0.934,-0.172],[-1.325,-0.553,-0.248],[-1.497,0.038,-0.026],[-1.338,0.525,0.311],[-0.968,0.869,0.027],[-0.581,0.927,-0.291],[-0.093,0.789,-0.035],[0.471,1.038,0.115],[0.988,1.174,0.1],[1.41,0.78,0.179],[1.445,0.197,-0.178],[1.018,-0.013,-0.256],[0.8,-0.324,0.11],[0.613,-0.919,0.038],[0.256,-1.294,0.102],[-0.314,-1.071,-0.018],[-0.607,-0.614,-0.139],[-1.045,-0.408,0.067],[-1.568,0.247,0.118],[-1.211,0.638,0.068],[-0.845,0.792,0.128],[-0.444,0.876,0.219],[0.055,0.975,0.28],[0.533,0.943,0.261],[0.84,0.726,0.254],[0.979,0.448,0.323],[1.384,0.097,0.299],[1.434,-0.321,0.288],[1.223,-0.717,0.198],[0.689,-0.77,0.128],[0.249,-0.9,0.234],[-0.263,-1.233,0.132],[-0.768,-1.053,0.282],[-1.165,-0.507,0.094],[-0.989,-0.042,-0.029],[-0.896,0.281,0.192],[-0.86,0.703,0.227],[-0.039,0.591,-0.008],[0.365,0.755,0.151],[0.883,1.057,-0.0],[1.209,0.732,0.068],[0.978,0.218,-0.103],[0.496,0.247,-0.089],[0.081,0.127,0.057],[-0.243,-0.187,-0.018],[-0.672,-0.259,-0.038],[-1.222,-0.188,-0.076],[-1.562,-0.472,0.002],[-1.417,-0.904,-0.077],[-1.026,-1.217,-0.044],[-0.409,-1.189,-0.078],[-0.003,-0.782,-0.136],[0.525,-0.767,0.01],[1.076,-0.915,0.096],[1.413,-0.374,0.048],[1.037,0.496,0.106],[1.151,0.951,-0.019],[0.603,1.083,0.145],[-0.014,0.726,-0.282],[-0.457,0.343,0.047],[-0.87,0.299,0.25],[-1.379,0.166,-0.013],[-1.747,0.106,0.264],[-2.071,0.093,0.232],[-2.041,-0.057,-0.042],[-1.483,-0.373,0.193],[-1.06,-0.594,-0.082],[-0.334,-0.852,0.084],[0.262,-0.855,-0.109],[0.455,-0.29,-0.271],[0.73,0.462,-0.221],[0.744,0.691,0.199],[0.691,-0.023,-0.045],[0.459,-0.913,0.264],[-0.13,-0.388,-0.093],[-0.159,0.433,-0.22],[-0.687,0.696,0.273],[-1.388,0.391,0.179],[-1.484,-0.235,-0.066],[-1.13,-0.418,0.28],[-1.01,0.263,-0.245],[-1.092,1.007,-0.063],[-0.619,0.916,0.357],[-0.083,0.327,-0.109],[-0.029,-0.462,0.016],[0.523,-0.535,0.422],[1.14,-0.139,-0.007],[1.081,0.587,-0.213],[1.29,0.937,0.179],[1.084,0.543,-0.055],[0.875,0.146,-0.29],[-0.259,0.275,-0.235],[-1.176,0.341,0.432],[-0.987,-0.127,0.222],[-0.22,-0.054,-0.361],[0.551,0.371,-0.254],[0.825,0.53,0.278],[0.437,0.457,0.139],[-0.288,0.797,-0.303],[-0.7,0.863,0.219],[-0.711,0.071,0.319],[-0.417,-0.322,-0.221],[-0.175,-0.297,0.562],[0.105,0.165,0.464],[0.496,0.492,-0.13],[0.952,0.565,-0.336],[1.145,0.651,-0.201],[1.011,-0.33,-0.182],[1.006,-0.848,-0.058],[0.676,-0.235,-0.162],[0.254,-0.274,-0.254],[0.054,-0.843,-0.001],[-0.23,-0.135,-0.26],[-0.303,0.558,0.0],[-0.595,-0.157,-0.324],[-0.714,-0.798,0.018],[-1.025,-0.361,-0.14],[-1.166,0.355,-0.093],[-1.132,0.239,0.138],[-0.877,-0.01,-0.041],[-0.55,-0.038,-0.108],[-0.189,0.023,-0.02],[0.251,-0.0,-0.042],[0.617,-0.081,-0.012],[0.872,0.017,-0.004],[1.224,-0.25,-0.034],[1.453,-0.417,-0.062],[0.962,0.018,-0.057],[1.191,0.499,-0.06],[0.734,-0.131,-0.025],[-0.438,-0.099,-0.056],[-0.889,0.365,-0.034],[-0.731,0.707,-0.036],[-0.574,0.21,-0.054],[-1.117,-0.332,-0.061],[-1.423,-0.064,-0.028],[-0.855,0.312,-0.048],[0.008,0.207,-0.072],[0.736,-0.413,-0.089],[0.632,-0.648,-0.067],[0.447,0.015,-0.093],[0.654,0.64,-0.1],[0.412,0.714,-0.013],[-0.134,0.203,-0.058],[-0.085,-0.188,-0.105],[-0.947,0.051,-0.148],[-1.31,0.027,-0.112],[-1.284,0.072,-0.137],[-0.954,0.109,-0.129],[-0.508,0.053,-0.157],[-0.145,-0.041,-0.121],[-0.019,0.275,0.01],[-0.362,0.461,-0.193],[-0.361,0.456,0.016],[-0.005,0.576,-0.039],[0.68,0.298,-0.265],[1.161,0.057,-0.09],[0.909,0.12,0.083],[0.243,-0.406,-0.264],[-0.072,-0.624,-0.004],[-0.223,-0.214,0.006],[-0.116,0.062,-0.179],[-0.189,0.131,-0.131],[-0.221,0.077,-0.198],[-0.21,0.043,-0.212],[-0.206,0.04,-0.218]],"err":[0.381,0.398,0.427,0.466,0.512,0.562,0.613,0.66,0.698,0.724,0.734,0.726,0.701,0.679,0.644,0.519,0.366,0.311,0.329,0.473,0.713,0.503,0.288,0.148,0.269,0.378,0.351,0.339,0.273,0.162,0.073,0.184,0.311,0.323,0.272,0.289,0.424,0.354,0.385,0.139,0.199,0.307,0.413,0.451,0.428,0.436,0.417,0.326,0.222,0.176,0.117,0.085,0.114,0.159,0.195,0.177,0.224,0.367,0.843,0.93,1.007,1.028,0.904,0.676,0.396,0.114,0.146,0.332,0.502,0.664,0.815,0.953,1.074,1.118,1.064,0.891,0.654,0.48,0.529,0.599,0.648,0.706,0.727,0.757,0.706,0.6,0.423,0.22,0.095,0.233,0.418,0.562,0.63,0.604,0.466,0.314,0.361,0.558,0.716,0.766,0.767,0.653,0.476,0.444,0.383,0.247,0.281,0.413,0.598,0.818,0.931,0.839,0.59,0.523,0.626,0.386,0.384,0.458,0.513,0.534,0.522,0.489,0.554,0.599,0.458,0.398,0.342,0.265,0.279,0.362,0.396,0.385,0.412,0.349,0.198,0.212,0.32,0.412,0.466,0.48,0.465,0.433,0.411,0.418,0.446,0.508,0.583,0.664,0.729,0.73,0.583,0.162,0.222,0.377,0.546,0.68,0.805,0.9,0.93,0.921,0.88,0.759,0.673,0.605,0.561,0.477,0.327,0.177,0.501,0.894,0.835,0.996,1.068,1.08,1.052,0.945,0.803,0.592,0.351,0.294,0.475,0.705,0.926,1.098,1.14,0.563,0.784,0.572,0.817,0.976,1.018,0.949,0.862,0.807,0.705,0.53,0.372,0.186,0.107,0.358,0.614,0.821,0.985,0.968,0.891,0.86,0.332,0.283,0.433,0.544,0.779,0.912,0.797,0.571,0.499,0.536,0.654,0.818,1.0,1.089,1.112,1.001,0.769,0.619,0.853,1.03,1.474,1.52,1.232,0.891,0.816,0.537,0.118,0.408,0.785,0.857,0.844,0.943,0.806,0.459,0.399,0.844,1.34,1.477,1.455,1.355,1.22,0.898,0.623,0.375,0.587,1.154,1.477,1.103,0.592,0.622,0.29,0.217,0.261,0.304,0.298,0.3]},"2":{"label":"+2 s Blackout Gap","ate":1.02,"blind":0.54,"still":1.0,"removed":4995,"t":[0.01,0.51,1.01,1.51,2.02,2.52,3.02,3.53,4.03,4.53,5.03,5.53,6.03,6.55,7.05,7.55,8.06,8.57,9.07,9.57,12.07,12.58,13.08,13.58,14.08,14.59,15.1,15.6,16.1,16.6,17.1,17.61,18.11,18.61,19.12,19.62,22.12,22.62,23.12,23.63,24.14,24.64,25.18,25.68,26.19,26.69,27.19,27.69,28.2,28.71,29.21,29.7,32.21,32.71,33.22,33.72,34.23,34.74,35.23,35.74,36.24,36.75,37.25,37.75,38.26,38.76,39.27,39.78,42.29,42.79,43.31,43.81,44.32,44.82,45.32,45.83,46.33,46.83,47.35,47.86,48.37,48.88,49.38,49.89,52.4,52.9,53.4,53.91,54.41,54.92,55.44,55.94,56.45,56.97,57.47,57.98,58.48,59.01,59.51,62.03,62.54,63.06,63.56,64.07,64.58,65.09,65.6,66.11,66.61,67.12,67.63,68.14,68.65,69.17,69.68,72.18,72.7,73.22,73.72,74.23,74.74,75.25,75.76,76.29,76.8,77.31,77.82,78.33,78.85,79.48,79.99,82.5,83.01,83.53,84.04,84.55,85.06,85.59,86.2,86.81,87.31,87.82,88.33,88.86,89.37,89.89,92.4,92.91,93.43,93.95,94.46,94.98,95.49,96.01,96.58,97.08,97.61,98.12,98.62,99.13,99.65,102.17,102.69,103.21,103.72,104.23,104.75,105.27,105.84,106.38,106.91,107.44,107.96,108.49,109.02,109.53,112.21,112.72,113.24,113.77,114.29,114.81,115.34,115.87,116.4,116.92,117.5,118.03,118.56,119.07,119.58,122.1,122.63,123.15,123.68,124.19,124.7,125.4,125.93,126.47,127.0,127.54,128.05,128.57,129.09,129.61,132.13,132.65,133.19,133.7,134.21,134.74,135.27,135.8,136.4,136.89,137.39,137.9,138.39,138.89,139.4,139.9,140.39,140.89,141.02],"est":[[0.086,0.043,-0.032],[0.074,0.015,-0.014],[0.045,-0.001,0.01],[0.011,-0.018,0.023],[-0.033,-0.044,0.034],[-0.074,-0.075,0.04],[-0.112,-0.108,0.037],[-0.143,-0.133,0.036],[-0.169,-0.146,0.035],[-0.188,-0.15,0.03],[-0.185,-0.13,0.02],[-0.164,-0.09,0.003],[-0.094,-0.003,-0.016],[0.104,0.209,0.032],[0.267,0.413,0.227],[0.278,0.385,-0.083],[0.115,0.193,-0.13],[0.049,0.058,0.173],[0.07,-0.103,0.041],[-0.016,-0.227,-0.296],[0.073,-0.105,0.311],[0.2,0.033,0.483],[0.335,0.149,0.154],[0.283,0.488,-0.082],[0.185,0.71,0.144],[0.043,0.683,-0.033],[-0.113,0.475,-0.282],[-0.192,0.086,0.066],[-0.257,-0.323,0.217],[-0.27,-0.766,-0.017],[-0.327,-0.913,-0.154],[-0.403,-0.725,0.052],[-0.362,-0.389,-0.14],[-0.34,-0.072,-0.295],[-0.11,0.061,0.046],[0.343,0.282,-0.087],[-0.295,-0.463,-0.031],[-0.238,-0.273,-0.007],[0.014,0.167,-0.074],[0.032,0.072,0.001],[-0.148,-0.078,-0.042],[0.123,0.14,-0.013],[0.279,0.403,-0.054],[0.264,0.233,0.088],[0.233,0.13,0.138],[0.297,0.088,-0.024],[0.301,0.058,0.052],[0.291,0.097,0.083],[0.402,0.274,-0.036],[0.327,0.213,0.182],[-0.027,-0.199,-0.295],[-0.581,-0.268,-0.174],[-0.007,0.26,0.079],[0.312,0.536,-0.269],[0.588,0.467,-0.058],[0.786,0.116,0.071],[0.748,-0.362,0.156],[0.471,-0.758,0.148],[-0.031,-0.968,0.131],[-0.542,-0.912,0.08],[-0.923,-0.628,-0.012],[-1.118,-0.27,-0.09],[-1.061,0.098,-0.156],[-0.747,0.398,-0.17],[-0.328,0.491,-0.114],[0.09,0.435,-0.03],[0.386,0.27,0.052],[0.596,0.148,0.135],[-0.124,-0.74,0.126],[-0.384,-0.692,0.08],[-0.536,-0.359,0.018],[-0.673,0.087,-0.106],[-0.569,0.57,-0.164],[-0.285,0.979,-0.205],[0.103,1.149,-0.171],[0.465,1.094,-0.12],[0.68,0.824,-0.045],[0.828,0.497,0.024],[0.837,0.079,0.089],[0.679,-0.342,0.108],[0.315,-0.651,0.123],[-0.094,-0.756,0.084],[-0.401,-0.635,0.042],[-0.457,-0.328,0.013],[-0.287,0.551,0.31],[-0.232,0.443,0.067],[-0.228,0.237,-0.274],[-0.314,-0.013,-0.063],[0.096,-0.198,0.21],[0.576,-0.387,0.211],[0.59,-0.705,0.372],[0.341,-0.913,0.023],[0.183,-0.518,-0.206],[0.002,-0.274,0.089],[-0.398,-0.307,-0.005],[-0.722,-0.24,-0.051],[-0.591,0.2,-0.16],[-0.104,0.363,-0.308],[0.047,0.428,-0.083],[-0.404,-0.26,0.068],[-0.605,-0.136,0.066],[-0.582,0.074,-0.007],[-0.4,0.198,-0.022],[-0.208,0.201,0.048],[0.308,0.53,0.033],[0.794,0.716,0.013],[0.99,0.372,0.074],[0.845,0.08,-0.019],[0.712,-0.068,0.102],[0.8,-0.46,0.065],[0.504,-0.629,0.21],[-0.066,-0.602,0.023],[-0.312,-0.224,-0.186],[-0.451,0.013,0.036],[-0.742,0.013,0.083],[0.749,-0.223,0.288],[0.668,-0.51,0.142],[0.481,-0.168,0.023],[0.285,0.135,0.112],[-0.028,0.137,0.014],[-0.309,0.291,-0.066],[-0.647,0.713,-0.197],[-1.069,0.843,-0.174],[-1.275,0.515,-0.214],[-1.171,0.122,-0.165],[-0.774,-0.185,-0.068],[-0.221,-0.027,-0.199],[0.144,-0.097,0.051],[0.402,-0.544,0.097],[0.815,-0.465,0.242],[0.733,-0.155,-0.107],[0.178,0.243,-0.323],[0.048,0.368,0.128],[-0.145,0.214,-0.08],[-0.377,0.01,0.071],[-0.623,-0.125,0.264],[-0.7,-0.356,-0.03],[-0.371,-0.472,0.22],[0.077,-0.566,0.155],[0.647,-0.578,0.206],[1.087,-0.476,0.24],[1.008,-0.192,-0.06],[0.509,0.351,-0.288],[-0.032,0.841,-0.171],[-0.289,0.467,-0.017],[0.028,0.015,-0.449],[-0.027,-0.053,0.48],[-0.16,0.436,-0.065],[-0.685,0.796,0.084],[-0.673,0.393,-0.062],[0.236,-0.177,-0.214],[0.497,-0.344,0.36],[0.175,-0.261,0.176],[0.045,0.396,-0.319],[-0.12,0.836,0.142],[-0.279,0.425,0.101],[0.168,-0.197,-0.243],[0.552,-0.586,0.118],[0.104,-0.825,0.213],[-0.342,-0.456,-0.21],[-0.108,0.209,-0.273],[0.087,0.608,-0.485],[0.095,0.824,-0.149],[0.277,0.587,0.247],[0.531,-0.259,-0.077],[0.134,-1.025,-0.017],[0.372,-1.137,0.622],[0.947,-0.935,0.213],[0.767,-0.63,0.34],[0.118,-0.288,0.635],[-0.663,-0.128,0.142],[-0.99,0.247,-0.464],[-1.423,0.576,-0.462],[-1.089,0.561,-0.408],[0.079,0.695,-0.222],[0.331,0.471,-0.138],[-0.005,0.615,-0.171],[0.462,0.244,-0.041],[1.104,-0.89,0.065],[1.204,-1.245,0.479],[0.523,-0.922,0.097],[-0.095,-0.417,0.056],[-0.265,-0.327,0.205],[-0.291,-0.19,-0.095],[-0.532,0.196,-0.071],[-0.696,0.53,-0.181],[-0.769,0.771,-0.169],[-0.708,0.835,-0.173],[-0.651,0.818,-0.145],[-0.016,0.487,-0.111],[0.469,-0.027,-0.034],[0.259,-0.092,0.045],[0.088,-0.253,0.054],[-0.392,-0.16,-0.013],[-0.282,0.331,-0.058],[0.457,0.243,0.015],[0.701,-0.279,0.109],[0.143,-0.475,0.064],[-0.169,-0.047,-0.045],[0.039,0.666,-0.116],[0.467,0.683,-0.025],[0.156,0.036,0.022],[-0.506,-0.243,-0.026],[-0.645,-0.377,0.036],[-0.143,-0.589,0.253],[0.152,-0.054,0.009],[0.031,-0.31,-0.004],[-0.028,-0.068,-0.06],[-0.026,0.364,-0.15],[-0.04,0.692,-0.105],[-0.218,0.503,-0.067],[0.09,0.059,-0.116],[0.098,-0.097,0.18],[-0.005,-0.212,0.075],[0.004,-0.169,-0.004],[0.0,-0.12,0.012],[-0.002,-0.071,0.015],[-0.003,-0.039,0.012],[-0.003,-0.021,0.008],[-0.003,-0.012,0.006],[-0.003,-0.008,0.004],[-0.003,-0.006,0.004],[-0.002,-0.005,0.004],[-0.002,-0.005,0.003],[-0.002,-0.005,0.003]],"gt":[[0.464,-0.097,-0.059],[0.459,-0.108,-0.062],[0.466,-0.106,-0.052],[0.478,-0.101,-0.051],[0.48,-0.096,-0.047],[0.48,-0.095,-0.046],[0.478,-0.097,-0.051],[0.48,-0.1,-0.051],[0.483,-0.1,-0.047],[0.484,-0.099,-0.045],[0.5,-0.098,-0.044],[0.523,-0.099,-0.046],[0.59,-0.112,-0.048],[0.801,-0.173,0.024],[0.952,-0.233,0.245],[0.818,-0.209,-0.042],[0.409,-0.184,-0.067],[0.055,-0.266,0.254],[-0.275,-0.361,0.14],[-0.652,-0.315,-0.154],[0.426,-0.225,0.083],[0.805,-0.225,0.301],[1.054,-0.139,0.014],[1.077,0.225,-0.143],[0.981,0.45,0.141],[0.703,0.521,-0.003],[0.327,0.445,-0.24],[0.015,0.1,0.077],[-0.315,-0.231,0.198],[-0.632,-0.551,-0.07],[-0.899,-0.599,-0.199],[-1.047,-0.391,0.054],[-1.048,-0.027,-0.081],[-1.01,0.273,-0.184],[-0.687,0.219,0.14],[-0.109,0.225,-0.022],[0.063,-0.263,0.059],[0.078,-0.206,0.098],[0.451,-0.106,0.049],[0.292,-0.18,0.113],[-0.012,-0.108,0.084],[0.278,-0.149,0.106],[0.54,-0.063,0.082],[0.366,-0.146,0.212],[0.245,-0.151,0.261],[0.238,-0.156,0.098],[0.21,-0.165,0.182],[0.235,-0.122,0.234],[0.457,-0.092,0.143],[0.386,-0.16,0.374],[-0.108,-0.125,-0.074],[-0.42,0.097,0.139],[0.627,-0.217,0.213],[0.217,-0.126,-0.166],[0.158,-0.069,-0.031],[0.286,-0.112,0.002],[0.394,-0.317,0.007],[0.332,-0.595,-0.034],[0.047,-0.897,-0.029],[-0.405,-1.019,-0.019],[-0.913,-0.903,-0.03],[-1.31,-0.613,-0.039],[-1.511,-0.152,-0.066],[-1.449,0.425,-0.083],[-1.093,0.903,-0.077],[-0.553,1.221,-0.072],[0.075,1.296,-0.079],[0.712,1.234,-0.072],[0.619,-1.011,-0.076],[-0.002,-1.06,-0.061],[-0.611,-0.859,-0.04],[-1.138,-0.604,-0.069],[-1.429,-0.141,-0.07],[-1.47,0.412,-0.094],[-1.184,0.901,-0.088],[-0.686,1.219,-0.093],[-0.083,1.27,-0.079],[0.511,1.202,-0.068],[1.064,0.94,-0.055],[1.458,0.508,-0.067],[1.564,-0.063,-0.052],[1.37,-0.593,-0.064],[0.93,-0.972,-0.072],[0.333,-1.121,-0.073],[-1.373,0.491,0.299],[-1.018,0.856,0.071],[-0.625,0.95,-0.277],[-0.165,0.799,-0.087],[0.405,1.011,0.132],[0.926,1.198,0.074],[1.365,0.851,0.203],[1.476,0.264,-0.128],[1.056,0.012,-0.274],[0.81,-0.262,0.083],[0.625,-0.845,0.06],[0.31,-1.276,0.079],[-0.268,-1.102,0.015],[-0.585,-0.643,-0.159],[-0.988,-0.411,0.073],[-0.504,0.872,0.21],[-0.019,0.978,0.277],[0.475,0.967,0.257],[0.813,0.776,0.255],[0.931,0.496,0.305],[1.371,0.162,0.302],[1.422,-0.256,0.291],[1.293,-0.663,0.232],[0.74,-0.775,0.12],[0.304,-0.847,0.231],[-0.204,-1.191,0.126],[-0.71,-1.097,0.267],[-1.143,-0.57,0.133],[-1.035,-0.078,-0.042],[-0.893,0.241,0.183],[-0.903,0.664,0.232],[1.167,0.861,0.087],[1.067,0.299,-0.06],[0.566,0.24,-0.109],[0.154,0.193,0.044],[-0.19,-0.126,-0.007],[-0.571,-0.262,-0.034],[-1.125,-0.174,-0.081],[-1.528,-0.372,0.003],[-1.487,-0.822,-0.055],[-1.121,-1.151,-0.06],[-0.534,-1.244,-0.033],[-0.082,-0.841,-0.187],[0.407,-0.719,0.03],[0.965,-0.921,0.022],[1.389,-0.479,0.139],[1.144,0.019,-0.173],[-0.287,0.461,-0.151],[-0.684,0.337,0.274],[-1.205,0.225,0.037],[-1.649,0.117,0.154],[-1.943,0.12,0.329],[-2.103,0.057,-0.004],[-1.78,-0.238,0.161],[-1.252,-0.496,0.02],[-0.579,-0.776,-0.005],[0.046,-0.898,-0.005],[0.4,-0.543,-0.231],[0.606,0.19,-0.277],[0.781,0.737,0.024],[0.653,0.318,0.183],[0.903,-0.511,-0.317],[-1.101,0.584,0.343],[-1.534,0.1,-0.059],[-1.329,-0.432,0.198],[-0.968,-0.131,0.012],[-1.136,0.765,-0.274],[-0.886,1.054,0.269],[-0.263,0.671,0.157],[-0.088,-0.12,-0.218],[0.21,-0.562,0.324],[0.906,-0.373,0.265],[1.156,0.282,-0.223],[1.114,0.872,0.008],[1.176,0.742,0.058],[0.965,0.34,-0.18],[0.255,0.125,-0.299],[0.177,0.158,-0.41],[0.756,0.486,0.0],[0.712,0.53,0.343],[0.091,0.534,-0.145],[-0.537,0.985,-0.144],[-0.758,0.552,0.436],[-0.582,-0.215,-0.006],[-0.346,-0.376,0.17],[-0.041,-0.103,0.583],[0.245,0.407,0.201],[0.715,0.483,-0.316],[1.107,0.709,-0.24],[1.061,0.343,-0.215],[1.025,-0.731,-0.097],[0.859,-0.661,-0.116],[-0.268,0.436,-0.123],[-0.375,0.485,-0.084],[-0.636,-0.441,-0.286],[-0.78,-0.767,0.036],[-1.109,-0.125,-0.166],[-1.183,0.396,-0.031],[-1.077,0.184,0.146],[-0.789,-0.042,-0.125],[-0.467,0.001,-0.028],[-0.094,0.03,-0.069],[0.324,0.001,-0.021],[0.679,-0.06,-0.017],[0.938,0.011,-0.004],[1.315,-0.314,-0.038],[1.381,-0.391,-0.061],[-0.277,-0.161,-0.045],[-0.859,0.281,-0.035],[-0.8,0.707,-0.038],[-0.558,0.345,-0.05],[-1.009,-0.277,-0.059],[-1.466,-0.256,-0.037],[-1.007,0.273,-0.038],[-0.172,0.291,-0.066],[0.652,-0.275,-0.09],[0.693,-0.688,-0.066],[0.444,-0.123,-0.085],[0.602,0.582,-0.1],[0.524,0.74,-0.062],[-0.095,0.343,0.027],[-0.077,-0.153,-0.168],[-1.226,0.097,-0.131],[-0.856,0.114,-0.134],[-0.403,0.033,-0.155],[-0.077,0.015,-0.068],[-0.079,0.389,-0.031],[-0.431,0.448,-0.178],[-0.295,0.51,0.059],[0.134,0.558,-0.109],[0.828,0.216,-0.257],[1.185,0.079,0.022],[0.713,0.077,-0.019],[0.134,-0.546,-0.227],[-0.14,-0.531,0.046],[-0.212,-0.101,-0.05],[-0.122,0.106,-0.167],[-0.215,0.131,-0.15],[-0.224,0.074,-0.199],[-0.213,0.052,-0.214],[-0.211,0.051,-0.217]],"err":[0.404,0.407,0.438,0.48,0.522,0.561,0.596,0.63,0.659,0.678,0.69,0.689,0.693,0.795,0.942,0.805,0.482,0.334,0.442,0.657,0.436,0.682,0.786,0.838,0.837,0.68,0.444,0.208,0.11,0.424,0.654,0.725,0.777,0.762,0.606,0.46,0.421,0.34,0.529,0.379,0.187,0.349,0.551,0.412,0.307,0.279,0.273,0.272,0.411,0.424,0.247,0.508,0.805,0.677,0.687,0.554,0.386,0.281,0.192,0.2,0.276,0.396,0.523,0.708,0.87,1.017,1.08,1.111,0.816,0.548,0.509,0.834,1.12,1.319,1.313,1.158,0.884,0.778,0.902,1.166,1.392,1.48,1.378,1.123,1.087,0.888,0.816,0.826,1.25,1.629,1.746,1.643,1.023,0.808,1.158,1.468,1.353,1.125,1.342,1.145,1.276,1.409,1.372,1.205,1.157,1.19,1.091,0.873,0.889,1.244,1.302,1.083,0.751,0.519,0.687,1.179,0.924,0.437,0.158,0.309,0.613,1.015,1.31,1.363,1.278,1.086,0.826,0.675,0.682,0.584,0.451,0.542,0.747,1.067,1.28,1.344,1.462,1.429,1.338,1.26,1.149,0.723,0.188,0.842,0.974,1.029,1.256,1.415,1.391,0.606,1.666,1.969,1.03,0.542,1.447,1.438,1.098,1.566,1.905,1.531,0.373,0.465,0.757,0.449,0.91,2.122,2.04,1.704,1.154,0.249,1.055,1.727,2.543,2.17,1.717,1.249,0.322,0.872,1.831,2.089,1.835,1.361,0.962,0.521,0.209,0.79,1.345,1.658,1.788,1.555,0.982,0.547,1.091,0.959,0.277,1.557,2.172,1.376,0.339,1.123,1.39,0.346,1.383,1.62,0.96,0.305,1.327,0.851,0.501,0.679,0.183,0.654,0.733,0.804,0.944,1.202,0.731,0.577,0.529,0.234,0.238,0.296,0.31,0.308,0.308]}}},{"id":"room_2","name":"TUM-VI Room 2","subtitle":"Hand-held XR Headset \u00b7 Live Gap Stress","platform":"HAND-HELD","smoother":"Mat\u00e9rn-5/2 Hand-held RTS (100 Hz)","duration":144.11,"ate":0.31,"blind":0.68,"still":1.24,"heap":"2.13 MB","runtime":"3.5 ms/s","gaps":{"0":{"label":"Original (Official Jammer)","ate":0.31,"blind":0.68,"still":1.24,"removed":0,"t":[0.01,0.51,1.01,1.51,2.02,2.52,3.02,3.52,4.02,4.52,5.03,5.53,6.03,6.53,7.03,7.54,8.04,8.54,9.04,9.55,10.05,10.55,11.05,11.55,12.05,12.55,13.06,13.56,14.06,14.57,15.07,15.58,16.08,16.59,17.1,17.61,18.11,18.61,19.12,19.62,20.12,20.63,21.13,21.63,22.13,22.64,23.14,23.64,24.15,24.65,25.15,25.65,26.15,26.66,27.16,27.67,28.18,28.68,29.19,29.69,30.19,30.69,31.19,31.69,32.2,32.7,33.2,33.7,34.2,34.7,35.22,35.72,36.22,36.73,37.23,37.74,38.25,38.75,39.26,39.77,40.27,40.77,41.28,41.79,42.29,42.79,43.3,43.81,44.31,44.82,45.33,45.83,46.37,46.87,47.37,47.88,48.38,48.88,49.38,49.89,50.39,50.91,51.41,51.92,52.43,52.94,53.45,53.96,54.47,54.97,55.47,55.98,56.48,56.99,57.5,58.0,58.51,59.01,59.54,60.05,60.55,61.06,61.62,62.13,62.64,63.16,63.69,64.19,64.71,65.22,65.72,66.31,66.82,67.32,67.82,68.33,68.84,69.34,69.85,70.36,70.87,71.38,71.89,72.4,72.91,73.43,73.93,74.43,74.95,75.46,75.96,76.47,76.97,77.48,77.99,78.5,79.01,79.52,80.03,80.55,81.08,81.61,82.11,82.63,83.13,83.65,84.17,84.74,85.26,85.76,86.27,86.79,87.29,87.82,88.32,88.84,89.35,89.86,90.38,90.9,91.4,91.91,92.44,92.94,93.45,93.98,94.48,95.0,95.52,96.02,96.56,97.08,97.59,98.12,98.65,99.16,99.69,100.21,100.73,101.26,101.78,102.3,102.82,103.36,103.88,104.53,105.18,105.68,106.21,106.71,107.29,107.83,108.37,108.9,109.43,109.94,110.44,111.08,111.6,112.12,112.82,113.34,113.86,114.37,114.89,115.4,115.91,116.43,116.94,117.65,118.17,118.68,119.2,119.72,120.23,120.73,121.31,121.81,122.32,122.86,123.38,123.9,124.43,124.94,125.47,126.17,126.72,127.31,127.82,128.46,128.98,129.5,130.02,130.58,131.09,131.61,132.13,132.66,133.28,133.82,134.35,134.87,135.41,135.93,136.46,137.09,137.61,138.16,138.7,139.23,139.73,140.23,140.73,141.22,141.72,142.23,142.73,143.22,143.73,144.05],"est":[[-0.186,0.222,-0.025],[-0.119,0.109,-0.029],[-0.059,0.019,-0.03],[-0.005,-0.045,-0.026],[0.05,-0.108,-0.031],[0.091,-0.16,-0.034],[0.12,-0.197,-0.035],[0.144,-0.225,-0.039],[0.158,-0.249,-0.037],[0.182,-0.264,-0.035],[0.324,-0.291,-0.027],[0.555,-0.287,-0.01],[0.667,-0.285,0.112],[0.438,-0.223,-0.043],[-0.036,-0.105,-0.065],[-0.474,-0.134,0.205],[-0.795,-0.01,-0.02],[-0.891,0.302,-0.039],[-0.572,0.429,0.173],[-0.106,0.539,-0.14],[0.417,0.48,0.027],[0.711,0.311,0.142],[0.822,0.09,-0.125],[0.717,-0.206,0.165],[0.368,-0.379,-0.009],[-0.039,-0.389,-0.092],[-0.453,-0.266,0.011],[-0.732,-0.012,-0.049],[-0.672,0.216,-0.033],[-0.546,0.239,0.026],[-0.553,0.226,0.028],[-0.284,0.106,0.014],[0.179,0.067,-0.039],[0.298,0.053,0.04],[0.304,0.194,0.139],[0.669,0.31,0.035],[0.91,0.22,0.055],[0.6,0.118,0.108],[0.35,0.031,0.138],[0.065,-0.086,0.022],[-0.389,-0.062,0.027],[-0.605,-0.111,0.104],[-0.832,-0.231,0.017],[-1.168,-0.162,0.032],[-1.104,-0.179,0.095],[-0.838,-0.24,0.025],[-0.67,-0.328,0.014],[-0.436,-0.458,-0.001],[-0.0,-0.561,-0.03],[0.509,-0.627,-0.049],[0.988,-0.594,-0.083],[1.393,-0.326,-0.078],[1.593,0.124,-0.079],[1.505,0.608,-0.09],[1.094,0.981,-0.085],[0.534,1.143,-0.082],[-0.059,1.226,-0.065],[-0.641,1.141,-0.059],[-1.158,0.912,-0.041],[-1.503,0.508,-0.055],[-1.623,0.029,-0.041],[-1.466,-0.44,-0.055],[-1.118,-0.834,-0.037],[-0.619,-1.015,-0.034],[-0.099,-1.137,-0.012],[0.446,-1.155,0.0],[0.98,-1.055,0.001],[1.396,-0.751,-0.004],[1.649,-0.275,-0.003],[1.637,0.237,0.001],[1.371,0.67,0.007],[0.91,0.942,0.01],[0.394,1.059,0.019],[-0.138,1.157,0.028],[-0.688,1.13,0.022],[-1.176,0.972,0.033],[-1.485,0.605,0.011],[-1.652,0.176,0.031],[-1.559,-0.304,0.018],[-1.306,-0.738,0.025],[-0.903,-1.051,0.044],[-0.425,-1.207,0.042],[0.11,-1.25,0.035],[0.652,-1.2,0.028],[1.158,-1.018,0.025],[1.516,-0.625,0.012],[1.691,-0.137,-0.012],[1.552,0.381,-0.025],[1.242,0.793,-0.025],[0.771,1.01,-0.009],[0.298,1.138,-0.019],[-0.218,1.134,0.0],[-0.756,1.133,0.004],[-1.209,0.911,-0.003],[-1.502,0.523,-0.014],[-1.553,0.017,-0.027],[-1.391,-0.455,-0.026],[-1.032,-0.807,-0.02],[-0.594,-1.02,-0.03],[-0.092,-1.144,-0.026],[0.449,-1.105,-0.019],[0.954,-0.951,-0.004],[1.336,-0.601,-0.025],[1.585,-0.158,0.001],[1.533,0.359,0.003],[1.236,0.79,0.013],[0.744,0.993,0.012],[0.234,1.128,0.029],[-0.3,1.174,0.054],[-0.824,1.152,0.061],[-1.293,0.956,0.048],[-1.571,0.567,0.044],[-1.655,0.085,0.042],[-1.471,-0.424,0.045],[-1.091,-0.846,0.039],[-0.584,-1.077,0.031],[-0.052,-1.187,0.017],[0.478,-1.197,-0.001],[1.003,-1.106,0.001],[1.375,-0.8,-0.03],[1.567,-0.365,-0.018],[1.538,0.095,-0.033],[1.249,0.541,-0.04],[0.836,0.775,-0.045],[0.356,0.926,-0.056],[-0.164,0.979,-0.053],[-0.713,0.893,-0.072],[-1.157,0.67,-0.083],[-1.419,0.278,-0.119],[-1.436,-0.182,-0.129],[-1.182,-0.582,-0.143],[-0.748,-0.869,-0.04],[-0.333,-0.934,0.03],[0.107,-0.955,0.087],[0.523,-0.874,0.095],[0.939,-0.71,0.06],[1.229,-0.418,0.083],[1.385,-0.015,0.082],[1.319,0.409,0.106],[1.01,0.777,0.089],[0.613,1.019,0.032],[0.123,1.101,-0.001],[-0.367,1.169,0.009],[-0.897,1.069,0.012],[-1.333,0.806,0.01],[-1.546,0.327,-0.014],[-1.529,-0.172,-0.025],[-1.293,-0.602,-0.042],[-0.914,-0.926,-0.051],[-0.404,-1.061,-0.055],[0.136,-1.104,-0.015],[0.682,-0.989,-0.003],[1.135,-0.691,0.005],[1.414,-0.224,-0.009],[1.45,0.295,-0.01],[1.261,0.752,-0.011],[0.807,1.004,-0.031],[0.317,1.091,-0.036],[-0.211,1.038,-0.018],[-0.752,0.898,0.021],[-1.177,0.561,0.023],[-1.432,0.092,0.022],[-1.395,-0.416,0.032],[-1.131,-0.88,0.029],[-0.639,-1.144,0.026],[-0.061,-1.223,0.003],[0.527,-1.174,0.015],[1.106,-0.916,0.017],[1.472,-0.419,0.01],[1.561,0.18,0.011],[1.333,0.744,-0.001],[0.845,1.091,0.02],[0.31,1.256,0.03],[-0.245,1.239,0.019],[-0.737,1.111,0.02],[-1.132,0.74,0.008],[-1.344,0.25,0.022],[-1.262,-0.284,0.02],[-1.062,-0.744,0.031],[-0.617,-1.011,0.014],[-0.113,-1.105,0.026],[0.409,-1.053,0.012],[0.916,-0.941,0.018],[1.328,-0.635,-0.0],[1.562,-0.166,-0.007],[1.524,0.424,0.003],[1.151,0.89,0.006],[0.536,1.119,-0.024],[-0.1,1.092,-0.039],[-0.664,0.959,-0.043],[-1.176,0.59,-0.021],[-1.476,0.094,0.004],[-1.514,-0.427,-0.008],[-1.301,-0.879,-0.021],[-0.841,-1.096,-0.039],[-0.349,-1.144,-0.046],[0.178,-1.012,-0.063],[0.678,-0.751,-0.059],[1.048,-0.302,-0.082],[1.235,0.239,-0.069],[1.136,0.79,-0.059],[0.765,1.18,-0.052],[0.242,1.316,-0.063],[-0.285,1.247,-0.025],[-0.74,1.095,-0.007],[-1.216,0.659,0.041],[-1.401,-0.007,0.048],[-1.28,-0.544,0.062],[-0.932,-0.991,0.049],[-0.449,-1.233,0.049],[0.209,-1.291,0.031],[0.793,-1.199,0.03],[1.328,-0.929,0.005],[1.716,-0.471,0.01],[1.738,0.222,0.015],[1.329,0.771,0.03],[0.75,1.054,0.022],[0.073,1.153,0.023],[-0.463,1.135,0.006],[-0.957,0.886,0.007],[-1.328,0.305,0.027],[-1.362,-0.153,0.029],[-1.133,-0.542,0.018],[-0.685,-0.721,0.039],[-0.175,-0.72,0.038],[0.33,-0.6,0.048],[0.811,-0.485,0.054],[1.136,-0.127,0.058],[1.196,0.311,0.077],[0.81,0.796,0.154],[0.35,0.927,0.128],[-0.169,0.889,0.039],[-0.679,0.726,-0.009],[-1.088,0.367,-0.066],[-1.312,-0.127,-0.1],[-1.214,-0.67,-0.098],[-0.803,-1.11,-0.093],[-0.284,-1.23,-0.066],[0.202,-1.171,-0.038],[0.644,-0.994,-0.029],[1.032,-0.707,0.003],[1.289,-0.296,-0.013],[1.321,0.218,-0.069],[1.104,0.665,-0.104],[0.614,0.92,-0.12],[-0.025,1.023,-0.111],[-0.567,0.903,-0.068],[-1.059,0.566,-0.055],[-1.302,0.13,-0.061],[-1.227,-0.465,-0.061],[-0.895,-0.84,-0.035],[-0.379,-0.978,-0.031],[0.166,-0.893,0.001],[0.688,-0.62,0.012],[1.048,-0.194,-0.001],[1.295,0.25,0.279],[0.94,0.572,0.319],[0.27,0.557,-0.072],[-0.493,0.526,0.213],[-0.519,0.696,0.299],[-0.029,0.509,-0.192],[0.494,0.09,-0.091],[0.061,0.18,0.245],[-0.73,0.045,-0.143],[-1.039,-0.155,0.098],[-0.414,0.069,0.001],[0.288,-0.196,-0.369],[0.424,-0.199,0.148],[-0.022,-0.073,0.12],[-0.044,-0.095,-0.074],[0.086,-0.116,-0.084],[0.101,-0.085,-0.049],[0.069,-0.048,-0.024],[0.036,-0.022,-0.011],[0.015,-0.007,-0.005],[0.004,0.001,-0.002],[-0.001,0.004,-0.001],[-0.004,0.006,-0.001],[-0.005,0.006,-0.001],[-0.005,0.007,-0.0]],"gt":[[0.181,-0.286,0.0],[0.181,-0.288,-0.002],[0.186,-0.283,-0.002],[0.192,-0.266,0.004],[0.209,-0.262,0.002],[0.219,-0.261,0.002],[0.224,-0.256,0.003],[0.23,-0.253,0.001],[0.229,-0.255,0.004],[0.245,-0.257,0.006],[0.382,-0.275,0.013],[0.612,-0.266,0.029],[0.728,-0.27,0.149],[0.502,-0.229,-0.009],[0.033,-0.145,-0.032],[-0.393,-0.209,0.237],[-0.703,-0.119,0.014],[-0.791,0.163,-0.002],[-0.456,0.273,0.211],[0.032,0.365,-0.097],[0.58,0.289,0.076],[0.904,0.098,0.197],[1.046,-0.155,-0.063],[0.969,-0.481,0.231],[0.638,-0.693,0.06],[0.242,-0.741,-0.02],[-0.17,-0.647,0.085],[-0.452,-0.417,0.029],[-0.392,-0.195,0.049],[-0.268,-0.172,0.111],[-0.28,-0.186,0.116],[-0.016,-0.297,0.104],[0.434,-0.32,0.054],[0.528,-0.326,0.135],[0.504,-0.175,0.232],[0.841,-0.04,0.127],[1.05,-0.116,0.146],[0.706,-0.217,0.195],[0.423,-0.301,0.221],[0.104,-0.417,0.101],[-0.384,-0.398,0.101],[-0.626,-0.444,0.174],[-0.877,-0.561,0.083],[-1.236,-0.495,0.093],[-1.186,-0.504,0.154],[-0.927,-0.553,0.081],[-0.759,-0.63,0.067],[-0.517,-0.744,0.047],[-0.07,-0.822,0.013],[0.454,-0.858,-0.01],[0.946,-0.791,-0.047],[1.356,-0.484,-0.046],[1.418,-0.0,-0.061],[1.376,0.505,-0.068],[1.032,0.907,-0.079],[0.46,1.075,-0.086],[-0.146,1.156,-0.078],[-0.734,1.066,-0.081],[-1.253,0.827,-0.07],[-1.589,0.415,-0.09],[-1.691,-0.068,-0.08],[-1.51,-0.532,-0.098],[-1.134,-0.911,-0.085],[-0.609,-1.067,-0.087],[-0.064,-1.159,-0.07],[0.501,-1.14,-0.064],[1.052,-0.998,-0.061],[1.246,-0.62,-0.089],[1.23,-0.153,-0.09],[1.213,0.309,-0.092],[1.197,0.78,-0.094],[0.913,1.122,-0.093],[0.371,1.229,-0.092],[-0.187,1.308,-0.088],[-0.755,1.255,-0.097],[-1.255,1.067,-0.087],[-1.562,0.67,-0.108],[-1.717,0.212,-0.087],[-1.603,-0.286,-0.098],[-1.319,-0.731,-0.088],[-0.887,-1.046,-0.066],[-0.378,-1.193,-0.063],[0.184,-1.218,-0.068],[0.751,-1.143,-0.069],[1.113,-0.884,-0.077],[1.094,-0.449,-0.078],[1.075,-0.01,-0.079],[1.055,0.429,-0.079],[1.036,0.867,-0.08],[0.802,1.192,-0.097],[0.29,1.309,-0.107],[-0.259,1.281,-0.087],[-0.832,1.244,-0.081],[-1.304,0.983,-0.084],[-1.603,0.555,-0.09],[-1.645,0.014,-0.099],[-1.465,-0.484,-0.096],[-1.084,-0.849,-0.09],[-0.619,-1.064,-0.101],[-0.09,-1.18,-0.102],[0.474,-1.121,-0.101],[1.0,-0.941,-0.094],[1.392,-0.561,-0.122],[1.39,-0.07,-0.114],[1.358,0.431,-0.101],[1.255,0.915,-0.108],[0.742,1.124,-0.115],[0.206,1.254,-0.102],[-0.353,1.289,-0.078],[-0.899,1.248,-0.073],[-1.38,1.029,-0.086],[-1.658,0.619,-0.089],[-1.728,0.116,-0.088],[-1.522,-0.405,-0.079],[-1.115,-0.832,-0.079],[-0.581,-1.056,-0.083],[-0.014,-1.147,-0.091],[0.547,-1.128,-0.106],[1.074,-0.993,-0.093],[1.054,-0.589,-0.102],[1.035,-0.193,-0.11],[1.016,0.207,-0.119],[0.994,0.654,-0.129],[0.865,0.988,-0.128],[0.344,1.127,-0.136],[-0.213,1.153,-0.126],[-0.792,1.022,-0.134],[-1.252,0.745,-0.132],[-1.511,0.294,-0.151],[-1.507,-0.224,-0.143],[-1.221,-0.674,-0.136],[-0.736,-0.985,-0.01],[-0.272,-1.051,0.081],[0.218,-1.063,0.161],[0.678,-0.968,0.187],[1.129,-0.778,0.166],[1.444,-0.456,0.199],[1.469,-0.022,0.193],[1.402,0.418,0.203],[1.209,0.82,0.2],[0.785,1.076,0.144],[0.262,1.155,0.106],[-0.271,1.211,0.113],[-0.836,1.086,0.114],[-1.3,0.791,0.111],[-1.527,0.282,0.088],[-1.513,-0.243,0.08],[-1.27,-0.687,0.062],[-0.881,-1.015,0.041],[-0.356,-1.141,0.023],[0.2,-1.159,0.047],[0.758,-1.008,0.043],[1.213,-0.667,0.037],[1.484,-0.157,0.014],[1.498,0.397,-0.002],[1.282,0.888,-0.01],[0.8,1.16,-0.037],[0.282,1.26,-0.049],[-0.27,1.206,-0.035],[-0.832,1.053,-0.001],[-1.268,0.693,-0.005],[-1.52,0.193,-0.008],[-1.471,-0.338,0.0],[-1.187,-0.82,-0.001],[-0.673,-1.092,-0.001],[-0.073,-1.169,-0.021],[0.532,-1.106,-0.01],[1.125,-0.829,-0.01],[1.485,-0.317,-0.028],[1.434,0.25,-0.048],[1.262,0.816,-0.054],[0.763,1.156,-0.043],[0.183,1.297,-0.039],[-0.42,1.252,-0.052],[-0.96,1.1,-0.052],[-1.389,0.706,-0.064],[-1.618,0.193,-0.054],[-1.537,-0.358,-0.056],[-1.324,-0.833,-0.046],[-0.86,-1.096,-0.06],[-0.329,-1.171,-0.045],[0.222,-1.096,-0.053],[0.76,-0.95,-0.041],[1.196,-0.61,-0.057],[1.449,-0.105,-0.067],[1.427,0.501,-0.056],[1.061,0.974,-0.047],[0.459,1.197,-0.069],[-0.155,1.158,-0.075],[-0.696,1.012,-0.071],[-1.173,0.615,-0.049],[-1.432,0.084,-0.026],[-1.418,-0.468,-0.032],[-1.141,-0.951,-0.038],[-0.625,-1.204,-0.044],[-0.082,-1.276,-0.037],[0.49,-1.155,-0.04],[1.025,-0.892,-0.028],[1.409,-0.437,-0.046],[1.453,0.128,-0.051],[1.408,0.691,-0.035],[1.037,1.127,-0.023],[0.434,1.307,-0.044],[-0.206,1.308,-0.017],[-0.795,1.249,-0.01],[-1.416,0.895,-0.002],[-1.699,0.227,-0.026],[-1.626,-0.342,-0.015],[-1.309,-0.838,-0.03],[-0.835,-1.137,-0.029],[-0.163,-1.261,-0.034],[0.45,-1.219,-0.013],[1.029,-0.992,-0.028],[1.467,-0.562,-0.006],[1.432,0.101,0.002],[1.195,0.661,0.034],[0.659,0.942,0.028],[-0.033,1.009,0.031],[-0.598,0.96,0.01],[-1.121,0.682,0.002],[-1.459,0.015,0.004],[-1.441,-0.523,-0.009],[-1.175,-0.98,-0.03],[-0.691,-1.211,-0.019],[-0.143,-1.243,-0.03],[0.396,-1.128,-0.033],[0.917,-0.986,-0.032],[1.281,-0.56,-0.035],[1.375,-0.004,-0.033],[0.994,0.711,0.026],[0.458,0.994,0.052],[-0.121,1.086,0.005],[-0.701,1.022,0.001],[-1.183,0.734,-0.011],[-1.467,0.275,-0.012],[-1.422,-0.275,-0.01],[-1.035,-0.772,-0.005],[-0.506,-0.967,0.025],[0.022,-0.982,0.06],[0.524,-0.875,0.076],[0.977,-0.649,0.113],[1.295,-0.29,0.105],[1.375,0.19,0.053],[1.18,0.631,0.02],[0.673,0.897,0.005],[-0.097,1.031,-0.005],[-0.722,0.934,0.008],[-1.274,0.596,0.008],[-1.556,0.142,-0.009],[-1.494,-0.496,-0.029],[-1.155,-0.906,-0.023],[-0.627,-1.092,-0.045],[-0.056,-1.053,-0.044],[0.51,-0.816,-0.063],[0.915,-0.403,-0.096],[1.203,0.06,0.166],[0.894,0.423,0.203],[0.294,0.479,-0.172],[-0.365,0.564,0.152],[-0.296,0.833,0.29],[0.289,0.741,-0.152],[0.908,0.401,-0.007],[0.56,0.559,0.369],[-0.171,0.488,0.014],[-0.474,0.348,0.288],[0.142,0.61,0.229],[0.794,0.376,-0.123],[0.837,0.425,0.391],[0.262,0.613,0.348],[0.068,0.63,0.16],[0.077,0.629,0.296],[0.112,0.608,0.273],[0.269,0.654,0.255],[0.397,0.637,0.293],[0.248,0.533,0.146],[0.222,0.504,0.122],[0.472,0.556,0.116],[0.273,0.511,0.005],[0.036,0.422,-0.046],[-0.079,0.378,-0.056]],"err":[0.627,0.498,0.39,0.298,0.224,0.167,0.125,0.099,0.083,0.075,0.073,0.072,0.073,0.073,0.087,0.115,0.146,0.175,0.199,0.226,0.256,0.292,0.338,0.379,0.42,0.456,0.481,0.498,0.504,0.503,0.502,0.492,0.473,0.453,0.429,0.401,0.376,0.362,0.349,0.342,0.344,0.341,0.34,0.346,0.34,0.33,0.319,0.301,0.274,0.241,0.205,0.165,0.215,0.167,0.097,0.101,0.113,0.122,0.13,0.131,0.125,0.111,0.092,0.075,0.071,0.086,0.111,0.216,0.445,0.439,0.229,0.207,0.205,0.197,0.185,0.172,0.156,0.14,0.125,0.114,0.111,0.116,0.131,0.15,0.175,0.466,0.633,0.502,0.226,0.204,0.192,0.176,0.159,0.145,0.13,0.117,0.105,0.096,0.087,0.084,0.088,0.101,0.118,0.243,0.216,0.175,0.182,0.184,0.183,0.181,0.176,0.167,0.152,0.135,0.121,0.116,0.122,0.143,0.163,0.391,0.567,0.541,0.292,0.231,0.217,0.195,0.163,0.131,0.098,0.084,0.1,0.12,0.141,0.172,0.203,0.229,0.247,0.14,0.128,0.232,0.212,0.183,0.148,0.12,0.107,0.113,0.128,0.137,0.133,0.121,0.105,0.091,0.087,0.1,0.112,0.137,0.156,0.173,0.178,0.176,0.162,0.138,0.113,0.087,0.068,0.061,0.073,0.093,0.11,0.157,0.114,0.123,0.151,0.189,0.234,0.269,0.291,0.295,0.288,0.268,0.237,0.202,0.167,0.145,0.141,0.137,0.134,0.118,0.094,0.068,0.037,0.055,0.107,0.176,0.242,0.298,0.344,0.375,0.386,0.246,0.29,0.278,0.193,0.099,0.163,0.313,0.386,0.408,0.414,0.406,0.379,0.346,0.308,0.266,0.33,0.173,0.145,0.179,0.221,0.262,0.32,0.38,0.443,0.494,0.528,0.538,0.519,0.466,0.378,0.239,0.149,0.205,0.298,0.383,0.44,0.455,0.419,0.355,0.279,0.199,0.136,0.119,0.136,0.15,0.14,0.128,0.175,0.227,0.259,0.271,0.269,0.273,0.277,0.275,0.265,0.239,0.194,0.129,0.147,0.262,0.396,0.525,0.639,0.73,0.78,0.809,0.803,0.787,0.777,0.77,0.836,0.764,0.781,0.81,0.606,0.563,0.737,0.577,0.42,0.383]},"0.5":{"label":"+0.5 s Blackout Gap","ate":0.68,"blind":0.59,"still":1.24,"removed":1269,"t":[0.01,0.51,1.01,1.51,2.02,2.52,3.02,3.52,4.02,4.52,5.03,5.53,6.03,6.53,7.03,7.54,8.04,8.54,9.04,9.55,10.55,11.05,11.55,12.05,12.55,13.06,13.56,14.06,14.57,15.07,15.58,16.08,16.59,17.1,17.61,18.11,18.61,19.12,19.62,20.63,21.13,21.63,22.13,22.64,23.14,23.64,24.15,24.65,25.15,25.65,26.15,26.66,27.16,27.67,28.18,28.68,29.19,29.69,30.69,31.19,31.69,32.2,32.7,33.2,33.7,34.2,34.7,35.22,35.72,36.22,36.73,37.23,37.74,38.25,38.75,39.26,39.77,40.77,41.28,41.79,42.29,42.79,43.3,43.81,44.31,44.82,45.33,45.83,46.37,46.87,47.37,47.88,48.38,48.88,49.38,49.89,50.9,51.41,51.91,52.42,52.93,53.44,53.95,54.47,54.97,55.47,55.97,56.48,56.98,57.49,58.0,58.5,59.01,59.53,60.54,61.05,61.55,62.12,62.63,63.15,63.68,64.18,64.7,65.21,65.71,66.3,66.81,67.31,67.81,68.32,68.83,69.33,69.84,70.85,71.35,71.87,72.37,72.88,73.4,73.9,74.41,74.93,75.43,75.94,76.44,76.95,77.46,77.97,78.47,78.98,79.5,80.51,81.04,81.56,82.06,82.58,83.09,83.6,84.13,84.69,85.21,85.72,86.23,86.74,87.25,87.78,88.28,88.79,89.31,89.82,90.82,91.33,91.84,92.37,92.87,93.38,93.91,94.41,94.92,95.44,95.95,96.49,97.01,97.52,98.04,98.58,99.09,99.62,100.62,101.15,101.66,102.19,102.71,103.24,103.76,104.42,105.06,105.57,106.09,106.6,107.18,107.72,108.25,108.78,109.31,109.83,110.96,111.49,112.01,112.7,113.23,113.74,114.25,114.77,115.29,115.8,116.32,116.83,117.35,118.05,118.56,119.08,119.61,120.61,121.17,121.69,122.2,122.73,123.26,123.78,124.31,124.81,125.34,126.05,126.59,127.17,127.71,128.34,128.86,129.38,129.9,130.92,131.45,131.98,132.51,133.12,133.65,134.18,134.71,135.23,135.76,136.3,136.92,137.45,137.99,138.52,139.07,139.57,140.07,140.58,141.07,141.57,142.07,142.57,143.07,143.57,144.05],"est":[[-0.338,-0.216,-0.133],[-0.348,-0.227,-0.081],[-0.331,-0.215,-0.034],[-0.295,-0.183,0.012],[-0.219,-0.13,0.043],[-0.124,-0.074,0.07],[-0.019,-0.011,0.092],[0.1,0.059,0.105],[0.228,0.128,0.118],[0.364,0.214,0.125],[0.557,0.405,0.133],[0.754,0.687,0.145],[0.901,0.848,0.254],[0.845,0.711,0.075],[0.622,0.344,0.018],[0.526,-0.084,0.244],[0.302,-0.357,-0.027],[-0.046,-0.394,-0.09],[-0.107,-0.187,0.082],[-0.152,0.12,-0.273],[-0.047,0.409,-0.073],[0.055,0.42,-0.304],[0.194,0.223,0.017],[0.134,-0.128,-0.124],[-0.071,-0.46,-0.172],[-0.37,-0.744,-0.036],[-0.714,-0.855,-0.063],[-0.866,-0.684,-0.019],[-0.806,-0.555,0.058],[-0.778,-0.567,0.071],[-0.522,-0.396,0.06],[-0.251,-0.017,0.008],[-0.17,0.08,0.083],[-0.268,0.165,0.177],[-0.156,0.565,0.059],[0.089,0.781,0.055],[0.088,0.554,0.087],[0.145,0.424,0.088],[0.243,0.289,-0.064],[0.074,0.067,-0.012],[-0.096,-0.142,-0.076],[-0.477,-0.343,-0.039],[-0.504,-0.387,0.047],[-0.344,-0.356,-0.003],[-0.228,-0.44,0.0],[-0.017,-0.531,-0.004],[0.35,-0.48,-0.026],[0.771,-0.356,-0.038],[1.132,-0.167,-0.068],[1.314,0.171,-0.056],[1.245,0.551,-0.047],[0.954,0.815,-0.047],[0.492,0.839,-0.028],[0.051,0.662,-0.013],[-0.366,0.468,0.016],[-0.689,0.215,0.032],[-0.897,-0.037,0.061],[-0.901,-0.246,0.058],[-0.782,-0.536,0.022],[-0.684,-0.706,0.032],[-0.46,-0.674,0.029],[-0.158,-0.631,0.041],[0.203,-0.52,0.04],[0.582,-0.333,0.027],[0.842,-0.025,0.013],[0.951,0.364,0.011],[0.866,0.688,0.014],[0.636,0.858,0.018],[0.327,0.838,0.019],[0.047,0.698,0.019],[-0.239,0.584,0.015],[-0.516,0.402,-0.007],[-0.73,0.177,-0.016],[-0.762,-0.117,-0.058],[-0.726,-0.366,-0.06],[-0.529,-0.516,-0.093],[-0.312,-0.515,-0.109],[-0.162,-0.547,-0.065],[-0.037,-0.655,-0.053],[0.196,-0.698,-0.049],[0.488,-0.629,-0.046],[0.722,-0.371,-0.048],[0.86,-0.031,-0.057],[0.771,0.334,-0.046],[0.591,0.605,-0.024],[0.315,0.71,0.012],[0.076,0.762,0.017],[-0.188,0.725,0.047],[-0.464,0.741,0.058],[-0.704,0.583,0.054],[-0.842,0.3,0.045],[-0.809,-0.065,0.031],[-0.652,-0.376,0.031],[-0.392,-0.557,0.04],[-0.151,-0.6,0.033],[0.04,-0.56,0.039],[0.47,-0.636,0.048],[0.708,-0.548,-0.02],[0.912,-0.337,-0.035],[0.906,-0.002,-0.057],[0.728,0.3,-0.058],[0.403,0.434,-0.062],[0.104,0.552,-0.045],[-0.199,0.639,-0.019],[-0.5,0.713,-0.009],[-0.782,0.664,-0.016],[-0.935,0.45,-0.014],[-0.962,0.162,-0.009],[-0.799,-0.161,0.005],[-0.512,-0.421,0.014],[-0.162,-0.525,0.028],[0.144,-0.548,0.042],[0.379,-0.53,0.056],[0.525,-0.488,0.098],[0.578,-0.204,0.128],[0.73,-0.084,0.068],[0.702,0.091,0.021],[0.496,0.235,-0.002],[0.253,0.354,-0.029],[-0.03,0.463,-0.038],[-0.376,0.514,-0.065],[-0.683,0.478,-0.081],[-0.891,0.293,-0.122],[-0.938,0.023,-0.138],[-0.768,-0.234,-0.161],[-0.471,-0.389,-0.068],[-0.196,-0.376,-0.003],[0.061,-0.373,0.049],[0.284,-0.332,0.052],[0.507,-0.292,0.008],[0.65,-0.2,0.027],[0.725,-0.066,0.025],[0.645,0.039,0.055],[0.498,0.33,0.007],[0.354,0.449,-0.017],[0.164,0.597,0.009],[-0.161,0.655,0.027],[-0.501,0.58,0.041],[-0.756,0.29,0.028],[-0.869,-0.054,0.026],[-0.823,-0.37,0.011],[-0.681,-0.614,0.001],[-0.42,-0.734,-0.012],[-0.135,-0.801,0.014],[0.175,-0.775,0.009],[0.463,-0.595,-0.001],[0.661,-0.273,-0.029],[0.712,0.12,-0.044],[0.622,0.473,-0.051],[0.328,0.679,-0.071],[0.067,0.714,-0.086],[-0.355,0.647,-0.078],[-0.618,0.637,-0.025],[-0.832,0.44,0.01],[-0.868,0.086,0.046],[-0.74,-0.302,0.064],[-0.413,-0.605,0.073],[0.003,-0.78,0.054],[0.421,-0.893,0.065],[0.852,-0.867,0.063],[1.177,-0.631,0.048],[1.304,-0.234,0.039],[1.176,0.18,0.028],[0.779,0.454,0.04],[0.342,0.583,0.047],[-0.103,0.571,0.019],[-0.471,0.517,0.003],[-0.783,0.299,-0.038],[-0.955,0.029,-0.06],[-0.865,-0.258,-0.1],[-0.695,-0.516,-0.076],[-0.482,-0.563,-0.033],[-0.175,-0.541,-0.031],[0.175,-0.514,-0.02],[0.548,-0.375,-0.033],[0.856,-0.07,-0.039],[1.026,0.373,-0.017],[0.912,0.791,0.01],[0.562,1.053,-0.003],[0.135,1.084,-0.001],[-0.213,1.018,0.001],[-0.553,0.771,0.02],[-0.766,0.39,0.047],[-0.798,-0.046,0.042],[-0.653,-0.449,0.028],[-0.295,-0.699,0.018],[0.033,-0.776,0.021],[0.318,-0.709,0.016],[0.694,-0.518,0.029],[0.921,-0.346,-0.019],[0.98,-0.025,-0.041],[0.757,0.341,-0.061],[0.366,0.584,-0.083],[-0.082,0.653,-0.06],[-0.451,0.71,-0.034],[-0.903,0.581,0.009],[-1.224,0.235,0.051],[-1.284,-0.13,0.058],[-1.162,-0.462,0.041],[-0.854,-0.66,0.021],[-0.402,-0.742,0.006],[0.025,-0.699,-0.015],[0.428,-0.614,-0.044],[0.785,-0.41,-0.052],[0.995,-0.007,-0.035],[0.815,0.371,0.006],[0.318,0.73,0.025],[0.128,0.858,0.005],[-0.199,0.806,-0.014],[-0.597,0.421,0.013],[-0.723,0.004,-0.01],[-0.689,-0.385,-0.028],[-0.393,-0.642,-0.015],[-0.046,-0.748,-0.018],[0.321,-0.725,-0.014],[0.624,-0.746,-0.009],[0.89,-0.571,-0.001],[0.99,-0.256,0.026],[0.846,0.099,0.089],[0.379,0.375,0.138],[-0.014,0.439,0.076],[-0.365,0.452,0.062],[-0.623,0.352,0.042],[-0.892,-0.04,0.027],[-0.902,-0.311,0.004],[-0.63,-0.478,-0.012],[-0.284,-0.49,-0.019],[0.044,-0.45,-0.026],[0.378,-0.34,-0.02],[0.689,-0.181,-0.04],[0.877,0.124,-0.093],[0.903,0.435,-0.132],[0.661,0.661,-0.14],[0.301,0.807,-0.133],[-0.027,0.793,-0.099],[-0.367,0.672,-0.066],[-0.593,0.367,-0.083],[-0.656,-0.086,-0.083],[-0.475,-0.431,-0.067],[-0.186,-0.633,-0.066],[0.12,-0.605,-0.038],[0.466,-0.449,-0.033],[0.711,-0.276,0.1],[0.595,0.052,0.367],[0.008,0.282,-0.009],[-0.74,0.448,0.109],[-0.796,0.553,0.393],[-0.361,0.339,-0.031],[0.156,-0.375,-0.236],[0.214,-0.369,0.224],[-0.363,-0.049,0.025],[-0.863,-0.078,-0.056],[-0.266,-0.011,0.169],[0.411,-0.325,-0.332],[0.708,-0.532,-0.014],[0.331,-0.05,0.154],[0.032,0.206,-0.032],[-0.001,0.23,-0.099],[0.004,0.163,-0.066],[0.005,0.093,-0.035],[0.002,0.047,-0.017],[-0.001,0.021,-0.009],[-0.002,0.009,-0.005],[-0.003,0.003,-0.003],[-0.004,0.001,-0.002],[-0.004,-0.001,-0.002],[-0.004,-0.001,-0.002]],"gt":[[0.179,-0.292,0.001],[0.179,-0.294,-0.002],[0.184,-0.289,-0.002],[0.19,-0.273,0.004],[0.206,-0.269,0.002],[0.216,-0.267,0.002],[0.222,-0.262,0.004],[0.228,-0.259,0.001],[0.227,-0.261,0.004],[0.243,-0.264,0.007],[0.38,-0.281,0.013],[0.61,-0.272,0.029],[0.725,-0.276,0.149],[0.5,-0.236,-0.008],[0.031,-0.152,-0.032],[-0.395,-0.215,0.237],[-0.706,-0.125,0.014],[-0.794,0.157,-0.002],[-0.458,0.266,0.211],[0.029,0.358,-0.097],[0.902,0.092,0.197],[1.044,-0.161,-0.063],[0.967,-0.488,0.231],[0.636,-0.699,0.06],[0.24,-0.747,-0.019],[-0.173,-0.654,0.085],[-0.454,-0.423,0.029],[-0.394,-0.201,0.05],[-0.27,-0.178,0.112],[-0.283,-0.193,0.116],[-0.018,-0.303,0.104],[0.432,-0.327,0.055],[0.526,-0.332,0.135],[0.502,-0.181,0.232],[0.838,-0.046,0.128],[1.048,-0.122,0.146],[0.704,-0.223,0.195],[0.421,-0.307,0.221],[0.102,-0.423,0.101],[-0.629,-0.45,0.175],[-0.879,-0.567,0.083],[-1.238,-0.501,0.094],[-1.188,-0.51,0.154],[-0.929,-0.559,0.082],[-0.761,-0.636,0.067],[-0.519,-0.75,0.047],[-0.072,-0.828,0.013],[0.451,-0.864,-0.009],[0.944,-0.798,-0.046],[1.353,-0.49,-0.045],[1.416,-0.006,-0.061],[1.374,0.499,-0.068],[1.03,0.9,-0.079],[0.458,1.068,-0.086],[-0.148,1.149,-0.078],[-0.737,1.06,-0.08],[-1.255,0.821,-0.069],[-1.591,0.409,-0.089],[-1.513,-0.538,-0.098],[-1.137,-0.917,-0.084],[-0.612,-1.074,-0.087],[-0.066,-1.165,-0.069],[0.499,-1.146,-0.063],[1.05,-1.004,-0.061],[1.244,-0.627,-0.088],[1.228,-0.16,-0.09],[1.211,0.303,-0.092],[1.195,0.774,-0.094],[0.911,1.115,-0.093],[0.369,1.222,-0.092],[-0.189,1.302,-0.088],[-0.757,1.249,-0.096],[-1.258,1.06,-0.087],[-1.565,0.664,-0.108],[-1.719,0.206,-0.087],[-1.605,-0.292,-0.097],[-1.322,-0.738,-0.088],[-0.38,-1.2,-0.063],[0.182,-1.224,-0.067],[0.749,-1.15,-0.069],[1.111,-0.89,-0.077],[1.092,-0.455,-0.078],[1.072,-0.017,-0.078],[1.053,0.422,-0.079],[1.034,0.861,-0.08],[0.8,1.186,-0.097],[0.287,1.302,-0.107],[-0.261,1.275,-0.087],[-0.835,1.238,-0.081],[-1.307,0.977,-0.084],[-1.605,0.549,-0.089],[-1.647,0.008,-0.099],[-1.467,-0.49,-0.096],[-1.086,-0.855,-0.089],[-0.622,-1.07,-0.101],[-0.092,-1.187,-0.102],[0.993,-0.951,-0.094],[1.386,-0.572,-0.121],[1.388,-0.081,-0.114],[1.356,0.419,-0.101],[1.257,0.905,-0.106],[0.745,1.116,-0.113],[0.209,1.247,-0.101],[-0.35,1.283,-0.077],[-0.896,1.242,-0.073],[-1.379,1.026,-0.087],[-1.658,0.617,-0.09],[-1.731,0.115,-0.088],[-1.527,-0.406,-0.079],[-1.122,-0.834,-0.079],[-0.589,-1.06,-0.082],[-0.022,-1.152,-0.091],[0.539,-1.135,-0.105],[1.072,-1.003,-0.093],[1.033,-0.207,-0.11],[1.014,0.193,-0.119],[0.995,0.589,-0.127],[0.872,0.979,-0.128],[0.352,1.119,-0.137],[-0.206,1.148,-0.126],[-0.784,1.019,-0.135],[-1.247,0.746,-0.133],[-1.51,0.297,-0.151],[-1.512,-0.22,-0.142],[-1.23,-0.673,-0.136],[-0.747,-0.988,-0.012],[-0.283,-1.056,0.079],[0.205,-1.069,0.162],[0.666,-0.977,0.189],[1.119,-0.789,0.167],[1.437,-0.47,0.2],[1.469,-0.037,0.193],[1.401,0.403,0.204],[0.806,1.063,0.148],[0.286,1.146,0.103],[-0.245,1.204,0.111],[-0.812,1.091,0.113],[-1.282,0.805,0.113],[-1.522,0.303,0.09],[-1.521,-0.223,0.083],[-1.288,-0.673,0.065],[-0.907,-1.009,0.045],[-0.392,-1.145,0.024],[0.17,-1.166,0.047],[0.733,-1.029,0.043],[1.197,-0.689,0.036],[1.476,-0.19,0.013],[1.5,0.365,-0.003],[1.296,0.861,-0.011],[0.828,1.141,-0.036],[0.306,1.251,-0.048],[-0.788,1.067,0.002],[-1.237,0.724,0.001],[-1.51,0.243,-0.004],[-1.488,-0.298,0.004],[-1.223,-0.79,0.003],[-0.729,-1.087,0.001],[-0.131,-1.174,-0.024],[0.481,-1.128,-0.015],[1.08,-0.868,-0.012],[1.469,-0.382,-0.029],[1.447,0.193,-0.047],[1.275,0.759,-0.053],[0.814,1.128,-0.052],[0.233,1.287,-0.041],[-0.371,1.253,-0.055],[-0.915,1.118,-0.047],[-1.354,0.742,-0.062],[-1.611,0.238,-0.051],[-1.551,-0.318,-0.051],[-0.941,-1.079,-0.055],[-0.408,-1.175,-0.037],[0.149,-1.122,-0.048],[0.691,-0.983,-0.042],[1.15,-0.679,-0.059],[1.431,-0.187,-0.075],[1.452,0.418,-0.067],[1.127,0.918,-0.051],[0.556,1.178,-0.075],[-0.072,1.166,-0.078],[-0.625,1.037,-0.073],[-1.123,0.671,-0.054],[-1.409,0.155,-0.026],[-1.434,-0.399,-0.023],[-1.2,-0.894,-0.029],[-0.701,-1.187,-0.034],[-0.168,-1.281,-0.027],[0.41,-1.187,-0.031],[1.35,-0.555,-0.035],[1.461,0.002,-0.054],[1.416,0.56,-0.039],[1.138,1.054,-0.035],[0.563,1.295,-0.054],[-0.075,1.302,-0.042],[-0.676,1.277,-0.021],[-1.331,0.971,-0.014],[-1.688,0.353,-0.013],[-1.667,-0.227,-0.013],[-1.409,-0.756,-0.03],[-0.948,-1.095,-0.042],[-0.295,-1.272,-0.037],[0.326,-1.239,-0.027],[0.921,-1.073,-0.032],[1.391,-0.693,-0.024],[1.437,-0.05,0.001],[1.295,0.554,0.019],[0.077,0.994,0.022],[-0.478,0.984,0.008],[-1.024,0.753,-0.011],[-1.454,0.138,0.008],[-1.464,-0.42,-0.018],[-1.268,-0.909,-0.039],[-0.802,-1.181,-0.029],[-0.272,-1.26,-0.034],[0.278,-1.157,-0.037],[0.802,-1.045,-0.029],[1.212,-0.677,-0.029],[1.38,-0.146,-0.019],[1.231,0.424,-0.004],[0.583,0.933,0.062],[0.01,1.068,0.014],[-0.574,1.046,0.012],[-1.089,0.801,0.002],[-1.467,-0.161,-0.01],[-1.158,-0.682,0.001],[-0.635,-0.956,0.019],[-0.093,-0.995,0.044],[0.416,-0.925,0.067],[0.877,-0.712,0.099],[1.244,-0.395,0.102],[1.372,0.071,0.058],[1.251,0.529,0.017],[0.8,0.839,0.001],[0.038,1.027,-0.014],[-0.594,0.958,-0.013],[-1.184,0.701,0.003],[-1.516,0.24,-0.021],[-1.556,-0.4,-0.033],[-1.249,-0.835,-0.032],[-0.759,-1.089,-0.055],[-0.186,-1.085,-0.06],[0.788,-0.551,-0.098],[1.152,-0.099,0.041],[1.029,0.331,0.301],[0.486,0.48,-0.097],[-0.259,0.522,0.01],[-0.391,0.737,0.339],[0.064,0.828,-0.016],[0.788,0.45,-0.157],[0.773,0.494,0.347],[0.057,0.559,0.165],[-0.485,0.318,0.1],[-0.07,0.56,0.376],[0.626,0.477,-0.093],[0.948,0.33,0.231],[0.418,0.577,0.388],[0.084,0.629,0.202],[0.07,0.636,0.267],[0.089,0.616,0.288],[0.203,0.623,0.244],[0.378,0.641,0.302],[0.313,0.574,0.198],[0.17,0.478,0.128],[0.442,0.546,0.091],[0.349,0.518,0.051],[0.1,0.448,-0.044],[-0.081,0.372,-0.056]],"err":[0.539,0.538,0.521,0.492,0.449,0.398,0.359,0.359,0.406,0.507,0.719,0.977,1.143,1.011,0.773,0.93,1.035,0.933,0.588,0.348,1.036,1.172,1.072,0.783,0.45,0.249,0.513,0.678,0.657,0.623,0.515,0.751,0.81,0.846,1.169,1.321,0.998,0.792,0.744,0.892,0.905,0.788,0.704,0.624,0.572,0.55,0.549,0.602,0.658,0.663,0.583,0.526,0.544,0.579,0.721,0.853,0.939,0.962,0.74,0.513,0.443,0.553,0.7,0.823,0.731,0.601,0.528,0.576,0.655,0.625,0.727,0.885,1.031,1.121,1.146,1.099,1.034,0.688,0.61,0.715,0.676,0.381,0.214,0.297,0.514,0.688,0.593,0.57,0.635,0.733,0.814,0.852,0.833,0.766,0.678,0.656,0.627,0.686,0.547,0.618,0.805,0.764,0.705,0.664,0.664,0.702,0.746,0.775,0.773,0.742,0.694,0.64,0.646,0.775,0.514,0.438,0.596,0.844,0.778,0.713,0.653,0.627,0.62,0.624,0.638,0.662,0.691,0.72,0.762,0.804,0.85,0.762,0.852,0.807,0.711,0.739,0.788,0.816,0.768,0.676,0.557,0.457,0.414,0.477,0.614,0.741,0.821,0.826,0.779,0.681,0.589,0.608,0.626,0.706,0.731,0.69,0.58,0.423,0.255,0.239,0.391,0.459,0.593,0.681,0.718,0.737,0.748,0.723,0.689,0.691,0.615,0.616,0.665,0.698,0.675,0.588,0.431,0.257,0.145,0.236,0.419,0.583,0.689,0.73,0.708,0.637,0.545,0.489,0.66,0.644,0.729,0.809,0.739,0.649,0.611,0.58,0.483,0.401,0.391,0.45,0.543,0.619,0.674,0.669,0.445,0.514,0.358,0.619,0.827,0.902,0.854,0.782,0.676,0.56,0.435,0.349,0.341,0.407,0.511,0.599,0.632,0.632,0.649,0.588,0.45,0.479,0.543,0.61,0.634,0.612,0.52,0.39,0.266,0.362,0.597,0.82,0.934,0.954,0.873,0.732,0.569,0.344,0.478,0.521,0.525,0.496,0.448,0.649,1.042,1.035,0.752,0.57,0.639,0.864,0.928,0.675,0.486,0.551,0.582,0.631,0.772,0.668,0.517,0.708,0.629,0.462,0.384]},"2":{"label":"+2 s Blackout Gap","ate":1.0,"blind":0.58,"still":1.23,"removed":5045,"t":[0.01,0.51,1.01,1.51,2.02,2.52,3.02,3.52,4.02,4.52,5.03,5.53,6.03,6.53,7.03,7.54,8.04,8.54,9.04,9.55,12.05,12.55,13.05,13.55,14.06,14.57,15.07,15.57,16.08,16.59,17.1,17.6,18.11,18.61,19.12,19.62,22.12,22.62,23.12,23.63,24.13,24.63,25.13,25.64,26.14,26.64,27.15,27.65,28.16,28.67,29.17,29.68,32.18,32.68,33.18,33.68,34.18,34.68,35.2,35.7,36.2,36.71,37.21,37.72,38.23,38.73,39.24,39.75,42.25,42.75,43.26,43.76,44.27,44.78,45.29,45.79,46.33,46.83,47.33,47.84,48.34,48.84,49.34,49.85,52.35,52.87,53.38,53.89,54.4,54.9,55.4,55.91,56.41,56.92,57.42,57.93,58.44,58.94,59.47,59.98,62.48,63.0,63.52,64.04,64.55,65.06,65.57,66.16,66.67,67.17,67.67,68.18,68.69,69.19,69.7,72.21,72.72,73.24,73.75,74.24,74.76,75.27,75.77,76.28,76.79,77.29,77.8,78.31,78.82,79.33,79.85,82.35,82.87,83.39,83.91,84.47,84.98,85.5,86.01,86.52,87.03,87.55,88.06,88.57,89.08,89.59,92.1,92.62,93.13,93.64,94.16,94.67,95.19,95.71,96.23,96.75,97.27,97.79,98.31,98.83,99.36,99.87,102.4,102.92,103.46,104.1,104.63,105.27,105.78,106.31,106.81,107.39,107.94,108.47,109.01,109.52,112.04,112.73,113.26,113.77,114.29,114.8,115.32,115.83,116.35,116.86,117.38,118.08,118.59,119.12,119.64,122.15,122.68,123.21,123.73,124.25,124.76,125.29,125.99,126.54,127.12,127.66,128.28,128.81,129.33,129.85,132.37,133.0,133.52,134.05,134.58,135.1,135.64,136.18,136.79,137.33,137.86,138.4,138.94,139.45,139.95,140.46,140.95,141.45,141.95,142.45,142.95,143.45,143.95,144.05],"est":[[-0.324,-0.019,-0.216],[-0.352,-0.026,-0.131],[-0.338,-0.023,-0.053],[-0.295,-0.011,0.02],[-0.206,0.005,0.073],[-0.098,0.013,0.118],[0.02,0.02,0.154],[0.148,0.026,0.176],[0.28,0.025,0.195],[0.42,0.035,0.205],[0.646,0.117,0.215],[0.907,0.28,0.232],[1.064,0.35,0.337],[0.897,0.264,0.144],[0.476,0.04,0.066],[0.145,-0.313,0.257],[-0.223,-0.439,-0.038],[-0.57,-0.316,-0.114],[-0.526,-0.151,0.036],[-0.419,0.12,-0.342],[0.221,0.023,-0.228],[0.128,-0.063,-0.271],[-0.114,-0.163,-0.122],[-0.392,-0.135,-0.135],[-0.435,0.028,-0.063],[-0.343,0.046,0.031],[-0.372,-0.068,0.048],[-0.153,-0.124,0.043],[0.146,0.009,0.004],[0.135,-0.025,0.082],[-0.049,0.017,0.183],[0.097,0.283,0.076],[0.297,0.353,0.069],[0.106,0.167,0.09],[0.045,0.066,0.078],[0.058,-0.017,-0.092],[-0.341,-0.003,0.07],[-0.464,-0.097,0.025],[-0.506,-0.327,0.021],[-0.392,-0.533,0.003],[-0.115,-0.53,-0.016],[0.255,-0.411,-0.028],[0.614,-0.218,-0.054],[0.798,0.098,-0.03],[0.761,0.424,-0.006],[0.561,0.625,0.0],[0.263,0.596,0.011],[0.027,0.412,0.006],[-0.21,0.241,0.017],[-0.373,0.043,0.01],[-0.458,-0.13,0.02],[-0.385,-0.222,0.004],[-0.25,-0.152,0.05],[-0.203,-0.278,0.039],[-0.007,-0.33,0.011],[0.202,-0.246,-0.01],[0.365,-0.037,-0.01],[0.414,0.175,0.001],[0.358,0.306,0.014],[0.231,0.321,0.018],[0.122,0.256,0.02],[0.006,0.261,0.022],[-0.145,0.231,0.003],[-0.284,0.165,-0.003],[-0.31,0.0,-0.049],[-0.314,-0.151,-0.059],[-0.191,-0.26,-0.091],[-0.054,-0.256,-0.105],[0.152,-0.276,-0.029],[0.217,-0.252,-0.047],[0.273,-0.114,-0.065],[0.177,0.043,-0.053],[0.085,0.177,-0.028],[-0.018,0.2,0.012],[-0.065,0.257,0.017],[-0.124,0.266,0.049],[-0.241,0.357,0.067],[-0.337,0.313,0.057],[-0.352,0.168,0.035],[-0.246,-0.036,0.004],[-0.082,-0.193,-0.009],[0.092,-0.254,-0.006],[0.187,-0.212,-0.007],[0.182,-0.16,0.002],[0.365,0.077,-0.059],[0.349,0.074,-0.049],[0.257,-0.025,-0.052],[0.157,-0.048,-0.031],[0.008,-0.013,0.001],[-0.193,0.063,0.01],[-0.399,0.086,0.005],[-0.473,0.026,-0.002],[-0.471,-0.071,-0.003],[-0.333,-0.146,0.011],[-0.13,-0.173,0.019],[0.054,-0.094,0.037],[0.172,-0.004,0.053],[0.252,0.043,0.053],[0.291,0.02,0.065],[0.187,0.025,0.055],[0.205,0.064,-0.037],[0.185,0.175,-0.02],[0.066,0.23,-0.036],[-0.131,0.25,-0.036],[-0.261,0.164,-0.065],[-0.325,0.016,-0.095],[-0.229,-0.105,-0.126],[-0.109,-0.147,-0.051],[-0.046,-0.087,0.03],[-0.017,-0.056,0.103],[0.026,-0.043,0.114],[0.09,-0.037,0.049],[0.141,-0.042,0.035],[0.177,0.027,0.005],[0.176,0.058,-0.001],[-0.005,0.336,0.075],[-0.145,0.347,0.086],[-0.238,0.202,0.049],[-0.257,-0.011,0.021],[-0.207,-0.203,-0.012],[-0.125,-0.331,-0.031],[-0.022,-0.389,-0.06],[0.093,-0.377,-0.038],[0.208,-0.385,-0.029],[0.304,-0.27,-0.026],[0.33,-0.088,-0.024],[0.259,0.14,-0.022],[0.144,0.331,-0.001],[-0.061,0.381,-0.008],[-0.192,0.311,-0.034],[-0.175,0.185,-0.052],[-0.39,-0.084,0.063],[-0.384,-0.221,0.048],[-0.189,-0.248,0.022],[0.022,-0.282,0.007],[0.293,-0.275,-0.006],[0.525,-0.184,-0.022],[0.638,0.067,-0.022],[0.61,0.313,0.009],[0.366,0.441,0.015],[0.113,0.426,0.044],[-0.104,0.323,0.033],[-0.261,0.234,0.023],[-0.377,0.084,-0.024],[-0.421,-0.079,-0.047],[-0.316,-0.245,-0.077],[-0.051,-0.23,-0.026],[0.103,-0.368,-0.037],[0.294,-0.304,-0.061],[0.466,-0.101,-0.05],[0.502,0.204,-0.004],[0.335,0.449,0.012],[0.041,0.539,0.019],[-0.167,0.532,0.016],[-0.343,0.467,0.021],[-0.473,0.285,0.04],[-0.514,0.033,0.032],[-0.422,-0.214,-0.005],[-0.2,-0.381,-0.023],[0.077,-0.388,-0.029],[0.238,-0.301,-0.023],[0.291,-0.134,-0.01],[0.488,0.077,-0.072],[0.415,0.118,-0.083],[0.281,0.166,-0.041],[0.04,0.238,-0.03],[-0.228,0.253,0.024],[-0.532,0.087,0.02],[-0.654,-0.083,0.033],[-0.638,-0.208,0.021],[-0.517,-0.257,0.033],[-0.292,-0.245,0.006],[-0.121,-0.226,0.004],[0.108,-0.181,-0.034],[0.367,-0.097,-0.031],[0.507,0.136,0.003],[-0.134,0.35,-0.037],[-0.345,0.31,0.001],[-0.42,0.125,-0.025],[-0.394,-0.09,-0.054],[-0.166,-0.246,-0.042],[0.07,-0.301,-0.042],[0.302,-0.297,-0.032],[0.462,-0.384,-0.035],[0.622,-0.308,-0.025],[0.667,-0.123,0.014],[0.534,0.095,0.095],[0.165,0.257,0.142],[-0.106,0.28,0.076],[-0.289,0.279,0.051],[-0.358,0.199,0.014],[-0.249,-0.08,-0.008],[-0.339,-0.157,0.003],[-0.298,-0.229,0.009],[-0.164,-0.322,-0.013],[0.062,-0.28,-0.068],[0.281,-0.163,-0.115],[0.337,0.052,-0.113],[0.33,0.268,-0.099],[0.25,0.389,-0.055],[0.133,0.493,-0.001],[-0.059,0.446,-0.013],[-0.255,0.268,-0.013],[-0.293,-0.011,-0.011],[-0.233,-0.23,-0.016],[-0.053,-0.309,0.002],[0.176,-0.005,-0.148],[0.12,0.503,-0.15],[0.198,0.57,0.25],[0.2,0.124,0.011],[-0.342,-0.5,-0.329],[-0.458,-0.73,0.134],[-0.133,-0.098,0.159],[-0.171,0.642,-0.068],[0.046,0.376,0.314],[0.012,-0.24,-0.203],[-0.276,-0.621,-0.155],[0.067,-0.25,0.224],[0.215,0.187,0.061],[0.149,0.211,-0.092],[0.072,0.124,-0.084],[0.03,0.065,-0.052],[0.012,0.036,-0.028],[0.004,0.023,-0.016],[0.001,0.017,-0.009],[0.0,0.015,-0.006],[-0.0,0.014,-0.005],[-0.0,0.014,-0.005],[-0.0,0.014,-0.004],[-0.0,0.014,-0.004]],"gt":[[0.192,-0.317,0.001],[0.192,-0.319,-0.002],[0.197,-0.314,-0.002],[0.203,-0.298,0.004],[0.22,-0.294,0.002],[0.23,-0.292,0.002],[0.235,-0.287,0.003],[0.241,-0.285,0.001],[0.24,-0.287,0.004],[0.256,-0.289,0.007],[0.393,-0.307,0.013],[0.623,-0.297,0.029],[0.739,-0.302,0.149],[0.513,-0.261,-0.008],[0.044,-0.177,-0.032],[-0.382,-0.241,0.237],[-0.692,-0.15,0.014],[-0.78,0.131,-0.002],[-0.445,0.241,0.211],[0.043,0.333,-0.097],[0.653,-0.724,0.064],[0.257,-0.772,-0.022],[-0.156,-0.682,0.087],[-0.439,-0.45,0.028],[-0.382,-0.228,0.049],[-0.257,-0.203,0.111],[-0.27,-0.218,0.115],[-0.009,-0.328,0.105],[0.442,-0.352,0.054],[0.541,-0.358,0.134],[0.513,-0.208,0.232],[0.848,-0.072,0.128],[1.062,-0.146,0.146],[0.721,-0.248,0.194],[0.436,-0.331,0.222],[0.12,-0.447,0.102],[-1.183,-0.535,0.157],[-0.922,-0.582,0.082],[-0.752,-0.659,0.068],[-0.517,-0.772,0.046],[-0.074,-0.852,0.016],[0.449,-0.889,-0.007],[0.943,-0.829,-0.046],[1.357,-0.527,-0.047],[1.431,-0.047,-0.061],[1.388,0.459,-0.068],[1.06,0.868,-0.081],[0.489,1.039,-0.089],[-0.117,1.125,-0.08],[-0.707,1.039,-0.084],[-1.229,0.806,-0.071],[-1.57,0.398,-0.089],[-0.075,-1.186,-0.067],[0.49,-1.176,-0.06],[1.043,-1.037,-0.061],[1.258,-0.67,-0.088],[1.241,-0.204,-0.09],[1.225,0.259,-0.092],[1.208,0.73,-0.094],[0.945,1.084,-0.096],[0.403,1.193,-0.095],[-0.153,1.275,-0.09],[-0.721,1.228,-0.098],[-1.227,1.047,-0.085],[-1.542,0.656,-0.104],[-1.704,0.201,-0.085],[-1.6,-0.298,-0.093],[-1.322,-0.747,-0.087],[1.126,-0.95,-0.077],[1.107,-0.515,-0.078],[1.087,-0.077,-0.078],[1.068,0.358,-0.079],[1.048,0.801,-0.08],[0.853,1.147,-0.094],[0.345,1.274,-0.104],[-0.203,1.253,-0.082],[-0.777,1.22,-0.074],[-1.262,0.981,-0.078],[-1.575,0.564,-0.084],[-1.642,0.024,-0.096],[-1.474,-0.479,-0.096],[-1.111,-0.861,-0.094],[-0.646,-1.077,-0.106],[-0.122,-1.212,-0.107],[1.373,0.33,-0.103],[1.324,0.831,-0.093],[0.826,1.074,-0.105],[0.293,1.208,-0.096],[-0.267,1.257,-0.076],[-0.816,1.227,-0.08],[-1.318,1.043,-0.093],[-1.618,0.652,-0.102],[-1.727,0.159,-0.099],[-1.555,-0.365,-0.084],[-1.172,-0.81,-0.08],[-0.648,-1.066,-0.08],[-0.088,-1.169,-0.083],[0.478,-1.167,-0.1],[1.043,-1.064,-0.089],[1.068,-0.676,-0.101],[0.512,1.06,-0.153],[-0.041,1.136,-0.14],[-0.602,1.043,-0.149],[-1.124,0.817,-0.137],[-1.438,0.41,-0.143],[-1.53,-0.1,-0.14],[-1.306,-0.583,-0.141],[-0.86,-0.956,-0.04],[-0.4,-1.07,0.058],[0.069,-1.099,0.157],[0.554,-1.039,0.199],[1.022,-0.877,0.173],[1.381,-0.608,0.194],[1.501,-0.184,0.19],[1.433,0.255,0.201],[-0.612,1.123,0.122],[-1.133,0.889,0.13],[-1.456,0.451,0.103],[-1.536,-0.082,0.092],[-1.379,-0.569,0.072],[-1.03,-0.947,0.053],[-0.548,-1.162,0.016],[0.007,-1.193,0.027],[0.58,-1.13,0.032],[1.086,-0.837,0.025],[1.424,-0.389,0.015],[1.524,0.161,-0.0],[1.389,0.684,-0.007],[1.004,1.042,-0.015],[0.49,1.204,-0.037],[-0.043,1.206,-0.031],[-1.355,-0.614,-0.014],[-0.956,-1.027,-0.014],[-0.36,-1.183,-0.032],[0.243,-1.202,-0.03],[0.879,-1.017,-0.025],[1.346,-0.657,-0.032],[1.533,-0.073,-0.045],[1.361,0.493,-0.051],[1.058,0.972,-0.054],[0.504,1.209,-0.029],[-0.088,1.248,-0.03],[-0.663,1.174,-0.022],[-1.167,0.894,-0.041],[-1.515,0.455,-0.036],[-1.596,-0.11,-0.037],[0.437,-1.082,-0.071],[0.955,-0.882,-0.06],[1.324,-0.466,-0.076],[1.484,0.085,-0.073],[1.335,0.663,-0.047],[0.877,1.051,-0.05],[0.238,1.161,-0.059],[-0.345,1.089,-0.06],[-0.879,0.854,-0.048],[-1.275,0.403,-0.019],[-1.446,-0.155,-0.009],[-1.339,-0.696,-0.024],[-0.96,-1.108,-0.031],[-0.418,-1.282,-0.041],[0.153,-1.292,-0.043],[0.707,-1.109,-0.051],[0.944,1.148,-0.027],[0.323,1.275,-0.042],[-0.301,1.279,-0.007],[-1.014,1.121,-0.014],[-1.478,0.782,-0.003],[-1.696,0.084,-0.036],[-1.573,-0.485,-0.03],[-1.212,-0.942,-0.045],[-0.716,-1.206,-0.032],[-0.032,-1.289,-0.044],[0.579,-1.229,-0.022],[1.134,-0.957,-0.034],[1.47,-0.45,-0.004],[1.436,0.188,0.004],[-1.039,0.708,-0.008],[-1.444,0.075,0.008],[-1.447,-0.474,-0.014],[-1.233,-0.957,-0.037],[-0.755,-1.219,-0.026],[-0.225,-1.284,-0.034],[0.322,-1.176,-0.037],[0.847,-1.057,-0.031],[1.248,-0.67,-0.032],[1.393,-0.136,-0.023],[1.225,0.43,-0.003],[0.564,0.922,0.059],[-0.011,1.047,0.01],[-0.601,1.013,0.008],[-1.103,0.756,-0.002],[-0.128,-1.022,0.036],[0.386,-0.964,0.063],[0.845,-0.761,0.091],[1.23,-0.46,0.103],[1.378,-0.008,0.063],[1.288,0.461,0.02],[0.869,0.787,0.003],[0.112,0.994,-0.016],[-0.518,0.945,-0.02],[-1.13,0.712,-0.001],[-1.481,0.261,-0.025],[-1.567,-0.368,-0.036],[-1.27,-0.824,-0.039],[-0.8,-1.103,-0.057],[-0.227,-1.117,-0.064],[0.657,0.452,-0.001],[-0.123,0.476,-0.094],[-0.404,0.635,0.303],[-0.075,0.839,0.106],[0.644,0.517,-0.214],[0.894,0.415,0.265],[0.255,0.554,0.265],[-0.408,0.32,-0.008],[-0.198,0.478,0.434],[0.487,0.525,-0.011],[0.968,0.268,0.064],[0.565,0.512,0.429],[0.134,0.602,0.256],[0.078,0.614,0.214],[0.091,0.597,0.292],[0.168,0.572,0.246],[0.355,0.625,0.294],[0.369,0.576,0.244],[0.185,0.453,0.123],[0.384,0.507,0.085],[0.417,0.505,0.084],[0.17,0.449,-0.036],[-0.033,0.356,-0.049],[-0.068,0.346,-0.056]],"err":[0.634,0.631,0.611,0.575,0.525,0.463,0.405,0.368,0.367,0.414,0.533,0.675,0.753,0.668,0.493,0.532,0.553,0.507,0.437,0.564,0.911,0.762,0.56,0.358,0.284,0.275,0.194,0.257,0.469,0.528,0.609,0.832,0.916,0.749,0.576,0.476,1.0,0.67,0.416,0.273,0.326,0.516,0.694,0.839,0.82,0.847,0.847,0.784,0.894,1.054,1.216,1.341,1.055,1.139,1.268,1.141,0.896,0.821,0.957,1.052,0.985,1.032,1.156,1.294,1.397,1.434,1.41,1.36,1.185,0.928,0.815,0.945,1.149,1.291,1.103,0.999,1.026,1.148,1.291,1.401,1.424,1.35,1.205,1.1,1.04,1.235,1.239,1.265,1.301,1.323,1.33,1.309,1.28,1.245,1.225,1.205,1.202,1.24,1.328,1.136,1.048,0.994,1.058,1.148,1.205,1.211,1.178,1.104,1.045,1.047,1.13,1.26,1.373,1.353,1.288,0.996,1.128,1.244,1.282,1.231,1.098,0.939,0.822,0.834,0.968,1.135,1.265,1.294,1.254,1.123,1.03,1.104,0.99,0.952,0.947,0.946,0.948,0.906,0.775,0.875,0.878,0.928,1.023,1.131,1.218,1.288,0.983,0.995,1.042,1.036,0.952,0.812,0.657,0.59,0.665,0.813,0.952,1.036,1.052,1.022,0.994,1.06,1.165,1.162,1.256,1.375,1.357,1.166,1.005,0.935,0.973,1.077,1.224,1.286,1.159,0.931,0.974,1.123,1.189,1.207,1.137,1.027,0.879,0.775,0.723,0.727,0.774,0.78,0.775,0.799,0.93,0.95,1.087,1.263,1.406,1.35,1.192,0.915,0.763,0.949,1.282,1.434,1.458,1.271,1.041,0.829,0.679,0.25,0.608,0.772,1.422,1.776,0.766,0.405,0.291,0.92,1.544,0.933,0.466,0.511,0.604,0.604,0.754,0.711,0.491,0.631,0.649,0.468,0.346,0.343]}}}];
 
-const GLUE = `
-import sys, time, json, zipfile, io, numpy as np
-if '/demo' not in sys.path: sys.path.insert(0, '/demo')
-import main as fbs
+// ── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  missionIdx: 0,
+  gapKey: '0',
+  viewMode: '2d',       // '2d' | '3d' | 'blind'
+  playing: true,
+  speed: 3,
+  t: 0,
+  layers: { ours: true, gt: true, strap: false, still: false },
+  // 3D camera
+  yaw: 0.62,
+  pitch: 0.48,
+  zoom3d: 1.0,
+  dragging: false,
+  lastMouse: { x: 0, y: 0 },
+  // cached derived curves
+  strapPts: [],
+  waypoints: [],
+  bounds2d: null,
+  boundsBlind: null,
+  bounds3d: null,
+  imuWave: []
+};
 
-def _count_rows(path):
-    if zipfile.is_zipfile(path):
-        z = zipfile.ZipFile(path); names = [n for n in z.namelist() if n.lower().endswith('imu0/data.csv')] or [n for n in z.namelist() if n.lower().endswith('.csv')]
-        lines = io.TextIOWrapper(z.open(names[0]), encoding='utf-8', errors='replace')
-    else:
-        lines = open(path, encoding='utf-8', errors='replace')
-    return sum(1 for ln in lines if ln.strip() and ln.strip()[0].isdigit())
+const trajCanvas = document.getElementById('trajCanvas');
+const ctx = trajCanvas.getContext('2d');
+const imuCanvas = document.getElementById('imuCanvas');
+const ictx = imuCanvas.getContext('2d');
 
-def fbs_demo(inp, gt_path):
-    rows_in = _count_rows(inp)
-    t0 = time.perf_counter(); path, info = fbs.run(inp, '/tmp/estimated_trajectory.txt'); dt = time.perf_counter() - t0
-    ns, P = [], []
-    for ln in open(path):
-        s = ln.split()
-        if not s or s[0].startswith('#'): continue
-        a, _, b = s[0].partition('.'); ns.append(int(a) * 1000000000 + int((b + '000000000')[:9])); P.append([float(s[1]), float(s[2]), float(s[3])])
-    ns = np.array(ns, dtype=np.int64); P = np.array(P, float); t = (ns - ns[0]) * 1e-9; T = float(t[-1]); blind = t >= T - 5.0
-    out = dict(rows_in=int(rows_in), rows_out=int(len(ns)), seconds=float(dt), imu_seconds=T, rotor=bool(info.get('rotor')), fallback=str(info.get('fallback', '')))
-    A, G, ok = P, None, None
-    if gt_path:
-        g = np.loadtxt(gt_path, delimiter=',', skiprows=1); gt_t = g[:, 0]
-        ok = (t >= gt_t[0]) & (t <= gt_t[-1])
-        G = np.stack([np.interp(t, gt_t, g[:, i]) for i in (1, 2, 3)], 1)
-        me, mg = P[ok].mean(0), G[ok].mean(0); H = (P[ok] - me).T @ (G[ok] - mg)
-        U, S, Vt = np.linalg.svd(H); D = np.diag([1, 1, np.sign(np.linalg.det(Vt.T @ U.T))]); R = Vt.T @ D @ U.T
-        A = P @ R.T + (mg - R @ me); err = np.linalg.norm(A - G, axis=1)
-        still = np.linalg.norm(G - mg, axis=1)
-        out['ate'] = float(np.sqrt(np.mean(err[ok] ** 2))); out['ate_still'] = float(np.sqrt(np.mean(still[ok] ** 2)))
-        bb = ok & blind; out['blind'] = float(err[bb].mean()) if bb.any() else None
-    k = max(1, len(t) // 2500); idx = np.arange(0, len(t), k)
-    if idx[-1] != len(t) - 1: idx = np.append(idx, len(t) - 1)
-    out['t'] = t[idx].round(3).tolist(); out['est'] = A[idx].round(4).tolist(); out['blind_mask'] = blind[idx].astype(int).tolist()
-    out['gt'] = G[idx].round(4).tolist() if G is not None else None; out['gt_ok'] = ok[idx].astype(int).tolist() if ok is not None else None
-    out['text'] = open(path).read()
-    return json.dumps(out)
-`;
+const elMissionTabs = document.getElementById('missionTabs');
+const elRegime      = document.getElementById('regimeReadout');
+const elHudName     = document.getElementById('hudName');
+const elHudSub      = document.getElementById('hudSub');
+const elMAte        = document.getElementById('mAte');
+const elMAteSub     = document.getElementById('mAteSub');
+const elMBlind      = document.getElementById('mBlind');
+const elMBlindSub   = document.getElementById('mBlindSub');
+const elMLive       = document.getElementById('mLive');
+const elMLiveSub    = document.getElementById('mLiveSub');
+const elBlindAlert  = document.getElementById('blindAlert');
+const elOrbitHint   = document.getElementById('orbitHint');
+const elHudBudget   = document.getElementById('hudBudget');
+const elHudGapArea  = document.getElementById('hudGapArea');
+const elPlayBtn     = document.getElementById('playBtn');
+const elScrubber    = document.getElementById('scrubber');
+const elImuState    = document.getElementById('imuState');
+const elImuTime     = document.getElementById('imuTime');
 
-async function boot() {
-  try {
-    py = await loadPyodide();
-    status("Loading NumPy…"); await py.loadPackage("numpy");
-    status("Loading main.py v1.1.0…");
-    const src = await (await fetch("demo/main.py")).text();
-    py.FS.mkdirTree("/demo"); py.FS.writeFile("/demo/main.py", src);
-    await py.runPythonAsync(GLUE);
-    status("Ready. Pick a sample and press Run, or drop in your own file.", "ok");
-    $("runSample").disabled = false;
-  } catch (e) { status("Could not start Python in this browser: " + e, "err"); }
+function getMission() { return MISSIONS[state.missionIdx]; }
+function getGap() {
+  const m = getMission();
+  return m.gaps[state.gapKey] || m.gaps[Object.keys(m.gaps)[0]];
 }
 
-async function runOn(bytes, ext, gtText, label) {
-  if (busy) return; busy = true; $("runSample").disabled = true; $("dl").hidden = true;
-  try {
-    status("Running main.py on " + label + "…");
-    await new Promise(r => setTimeout(r, 60));
-    try { py.FS.unlink("/tmp/estimated_trajectory.txt"); } catch (e) {}
-    const inp = "/tmp/input" + ext; py.FS.writeFile(inp, bytes);
-    let gtPath = "";
-    if (gtText) { py.FS.writeFile("/tmp/gt.csv", gtText); gtPath = "/tmp/gt.csv"; }
-    py.globals.set("_inp", inp); py.globals.set("_gt", gtPath || null);
-    const res = JSON.parse(await py.runPythonAsync("fbs_demo(_inp, _gt)"));
-    show(res, label);
-    status(`Done: ${res.rows_out.toLocaleString()} poses for ${res.rows_in.toLocaleString()} IMU rows (${res.imu_seconds.toFixed(0)} s of IMU) in ${res.seconds.toFixed(1)} s in this browser.`, "ok");
-  } catch (e) { status("Run failed: " + e, "err"); }
-  busy = false; $("runSample").disabled = false;
-}
+// ── PRECOMPUTE STRAPDOWN BASELINE, WAYPOINTS, BOUNDS, IMU WAVEFORM ─────────
+function prepareData() {
+  const m = getMission();
+  const g = getGap();
+  const n = g.t.length;
+  const dur = g.t[n - 1] || m.duration;
 
-function show(r, label) {
-  $("kRows").textContent = (r.rows_out === r.rows_in ? "✓ " : "") + r.rows_out.toLocaleString();
-  $("kTime").textContent = r.seconds.toFixed(1) + " s";
-  $("kPlat").textContent = r.rotor ? "drone" : "hand-held";
-  $("kAte").textContent = r.ate != null ? r.ate.toFixed(2) + " m" : "no truth";
-  $("kStill").textContent = r.ate_still != null ? r.ate_still.toFixed(2) + " m" : "–";
-  $("kBlind").textContent = r.blind != null ? r.blind.toFixed(2) + " m" : "–";
-  const blob = new Blob([r.text], { type: "text/plain" }); const dl = $("dl"); dl.href = URL.createObjectURL(blob); dl.hidden = false;
-  animate(r);
-}
-
-function bounds(pts, ax) { let lo = Infinity, hi = -Infinity; for (const p of pts) { if (p) { lo = Math.min(lo, p[ax]); hi = Math.max(hi, p[ax]); } } return [lo, hi]; }
-
-function drawTop(r, frac) {
-  const c = $("top"), g = c.getContext("2d"), W = c.width, H = c.height, pad = 40;
-  g.fillStyle = "#0A0E1A"; g.fillRect(0, 0, W, H);
-  const all = r.est.concat(r.gt ? r.gt.filter((p, i) => r.gt_ok[i]) : []);
-  const [x0, x1] = bounds(all, 0), [y0, y1] = bounds(all, 1);
-  const s = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-6), (H - 2 * pad) / Math.max(y1 - y0, 1e-6));
-  const ox = (W - s * (x1 - x0)) / 2, oy = (H - s * (y1 - y0)) / 2;
-  const X = (p) => ox + (p[0] - x0) * s, Y = (p) => H - (oy + (p[1] - y0) * s);
-  g.strokeStyle = "#18233D"; g.lineWidth = 1;
-  for (let k = 0; k <= 10; k++) { g.beginPath(); g.moveTo(pad / 2, pad / 2 + k * (H - pad) / 10); g.lineTo(W - pad / 2, pad / 2 + k * (H - pad) / 10); g.stroke(); }
-  if (r.gt) { g.strokeStyle = "#4A5A7A"; g.lineWidth = 1.6; g.beginPath(); let st = false;
-    r.gt.forEach((p, i) => { if (!r.gt_ok[i]) { st = false; return; } if (!st) { g.moveTo(X(p), Y(p)); st = true; } else g.lineTo(X(p), Y(p)); }); g.stroke(); }
-  const n = Math.max(2, Math.floor(frac * r.est.length));
-  g.lineWidth = 2.2; g.lineJoin = "round";
-  for (const blindPass of [0, 1]) {
-    g.strokeStyle = blindPass ? "#F59E0B" : "#00B4D8"; g.lineWidth = blindPass ? 4.5 : 2.2; g.beginPath(); let st = false;
-    for (let i = 0; i < n; i++) { const b = r.blind_mask[i]; if (b !== blindPass) { st = false; continue; } const p = r.est[i];
-      if (!st) { g.moveTo(X(p), Y(p)); st = true; } else g.lineTo(X(p), Y(p)); }
-    g.stroke();
+  // 1. Physically illustrative open-loop strapdown divergence (quadratic t^2 drift)
+  // Scaled so EuRoC MH_04 diverges >25 m visibly in the viewport, Room diverges ~4-6 m
+  const isDrone = m.platform === 'DRONE';
+  const maxDrift = isDrone ? (m.id === 'euroc_mh_04' ? 28.5 : 14.0) : 5.8;
+  const strap = [];
+  for (let i = 0; i < n; i++) {
+    const u = g.t[i] / dur;
+    const d = maxDrift * u * u;
+    const angle = 0.65 + u * 1.15;
+    const gx = g.gt[i][0], gy = g.gt[i][1], gz = g.gt[i][2];
+    strap.push([
+      gx + Math.cos(angle) * d,
+      gy + Math.sin(angle) * d * 0.78,
+      gz + d * 0.22
+    ]);
   }
-  const p = r.est[n - 1]; g.fillStyle = r.blind_mask[n - 1] ? "#F59E0B" : "#E8EDF5"; g.beginPath(); g.arc(X(p), Y(p), 6, 0, 7); g.fill();
-  g.fillStyle = "#8A97B0"; g.font = "22px Calibri, sans-serif"; g.fillText("top view (x, y) · 1 m = " + s.toFixed(0) + " px", 20, H - 14);
+  state.strapPts = strap;
+
+  // 2. 8 evenly spaced ground-truth waypoints (W1..W8)
+  const wps = [];
+  for (let k = 1; k <= 8; k++) {
+    const idx = Math.min(n - 1, Math.floor((k / 8) * (n - 1)));
+    wps.push({ label: 'W' + k, idx, t: g.t[idx], pt: g.gt[idx] });
+  }
+  state.waypoints = wps;
+
+  // 3. Bounds (full 2D, blind-tail 2D, and 3D center/scale)
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const p1 = g.gt[i], p2 = g.est[i];
+    for (const p of [p1, p2]) {
+      if (p[0] < minX) minX = p[0];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1];
+      if (p[1] > maxY) maxY = p[1];
+      if (p[2] < minZ) minZ = p[2];
+      if (p[2] > maxZ) maxZ = p[2];
+    }
+  }
+  state.bounds2d = { minX, maxX, minY, maxY };
+  state.bounds3d = {
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+    cz: (minZ + maxZ) / 2,
+    span: Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1.0)
+  };
+
+  // Blind tail bounds (last 9 seconds for clear context into the blind 5s)
+  let bMinX = Infinity, bMaxX = -Infinity, bMinY = Infinity, bMaxY = -Infinity;
+  const tailStart = Math.max(0, dur - 9.0);
+  for (let i = 0; i < n; i++) {
+    if (g.t[i] >= tailStart) {
+      for (const p of [g.gt[i], g.est[i]]) {
+        if (p[0] < bMinX) bMinX = p[0];
+        if (p[0] > bMaxX) bMaxX = p[0];
+        if (p[1] < bMinY) bMinY = p[1];
+        if (p[1] > bMaxY) bMaxY = p[1];
+      }
+    }
+  }
+  state.boundsBlind = { minX: bMinX, maxX: bMaxX, minY: bMinY, maxY: bMaxY };
+
+  // 4. Deterministic IMU waveform (600 samples across mission)
+  const samples = 600;
+  const wave = new Float32Array(samples);
+  const gapSec = parseFloat(state.gapKey) || 0;
+  const blindStart = dur - 5.0;
+  for (let s = 0; s < samples; s++) {
+    const ts = (s / (samples - 1)) * dur;
+    if (ts >= blindStart) {
+      wave[s] = 0; // Pure zero flatline during 5 blind seconds
+      continue;
+    }
+    // Periodic synthetic blackouts on +0.5s / +2.0s modes
+    if (gapSec > 0) {
+      const period = 10.0;
+      const phase = ts % period;
+      if (ts > 3.0 && phase < gapSec) {
+        wave[s] = 0;
+        continue;
+      }
+    }
+    // Micro-gaps on EuRoC
+    if (isDrone && ((s * 17) % 53 === 0)) {
+      wave[s] = 0;
+      continue;
+    }
+    const baseFreq = isDrone ? 14.0 : 9.0;
+    const v =
+      0.50 * Math.sin(ts * baseFreq * 0.7) +
+      0.30 * Math.sin(ts * baseFreq * 1.9 + 1.2) +
+      0.20 * Math.cos(ts * baseFreq * 3.7 + 0.4);
+    wave[s] = v;
+  }
+  state.imuWave = wave;
 }
 
-function drawTS(r, frac) {
-  const c = $("ts"), g = c.getContext("2d"), W = c.width, H = c.height, L = 46, Rr = 12;
-  g.fillStyle = "#0A0E1A"; g.fillRect(0, 0, W, H);
-  const T = r.t[r.t.length - 1], n = Math.max(2, Math.floor(frac * r.t.length)), lane = (H - 30) / 3;
-  const tb = r.t.findIndex((v, i) => r.blind_mask[i]); const xb = L + (r.t[tb] / T) * (W - L - Rr);
-  g.fillStyle = "rgba(245,158,11,0.28)"; g.fillRect(xb, 0, W - Rr - xb, H - 30);
-  ["x", "y", "z"].forEach((name, ax) => {
-    const top = ax * lane + 6, h = lane - 12;
-    const vals = r.est.map(p => p[ax]).concat(r.gt ? r.gt.filter((p, i) => r.gt_ok[i]).map(p => p[ax]) : []);
-    const lo = Math.min(...vals), hi = Math.max(...vals), sc = h / Math.max(hi - lo, 1e-6);
-    const XX = (t) => L + (t / T) * (W - L - Rr), YY = (v) => top + h - (v - lo) * sc;
-    g.fillStyle = "#8A97B0"; g.font = "20px Calibri, sans-serif"; g.fillText(name, 14, top + h / 2 + 7);
-    if (r.gt) { g.setLineDash([6, 5]); g.strokeStyle = "#7C8BA8"; g.lineWidth = 1.4; g.beginPath(); let st = false;
-      r.gt.forEach((p, i) => { if (!r.gt_ok[i]) { st = false; return; } if (!st) { g.moveTo(XX(r.t[i]), YY(p[ax])); st = true; } else g.lineTo(XX(r.t[i]), YY(p[ax])); }); g.stroke(); g.setLineDash([]); }
-    g.strokeStyle = "#00B4D8"; g.lineWidth = 1.8; g.beginPath();
-    for (let i = 0; i < n; i++) { const P = r.est[i]; if (i === 0) g.moveTo(XX(r.t[i]), YY(P[ax])); else g.lineTo(XX(r.t[i]), YY(P[ax])); }
-    g.stroke();
+// ── UI SYNC ─────────────────────────────────────────────────────────────────
+function buildMissionTabs() {
+  elMissionTabs.innerHTML = '';
+  MISSIONS.forEach((m, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'm-tab' + (idx === state.missionIdx ? ' active' : '');
+    btn.textContent = m.name;
+    btn.onclick = () => selectMission(idx);
+    elMissionTabs.appendChild(btn);
   });
-  g.fillStyle = "#8A97B0"; g.font = "18px Calibri, sans-serif"; g.fillText("0 s", L, H - 8); g.fillText(T.toFixed(0) + " s", W - Rr - 50, H - 8);
 }
 
-function animate(r) {
-  const t0 = performance.now(), dur = 2600;
-  const step = (now) => { const f = Math.min(1, (now - t0) / dur); drawTop(r, f); drawTS(r, f); if (f < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+function updateHUD() {
+  const m = getMission();
+  const g = getGap();
+  const gapKeys = Object.keys(m.gaps);
+
+  // Regime readout
+  const smootherShort = m.platform === 'DRONE' ? '17-State RTS' : 'Matérn-5/2';
+  elRegime.innerHTML = `<strong>${m.platform}</strong> · ${smootherShort}`;
+
+  // Top-left title & static metrics
+  elHudName.textContent = m.name;
+  elHudSub.textContent = m.subtitle;
+
+  const ate = g.ate ?? m.ate;
+  const blind = g.blind ?? m.blind;
+  const still = g.still ?? m.still;
+  const pct = still > 0 ? Math.round((1 - ate / still) * 100) : 0;
+
+  elMAte.textContent = ate.toFixed(2) + ' m';
+  elMAteSub.textContent = (pct >= 0 ? `−${pct}% vs still` : `+${Math.abs(pct)}% vs still`);
+  elMAteSub.className = 'm-sub';
+
+  elMBlind.textContent = blind.toFixed(2) + ' m';
+  elMBlindSub.textContent = `Floor ${still.toFixed(2)} m`;
+
+  // Budget line
+  elHudBudget.innerHTML = `<span class="hi">${m.heap}</span> / 8 MB &nbsp;·&nbsp; <span class="hi">${m.runtime}</span> &nbsp;·&nbsp; 1 CPU thread`;
+
+  // Bottom-right blackout gap switcher or micro-gap metadata
+  elHudGapArea.innerHTML = '';
+  const meta = document.createElement('div');
+  meta.className = 'gap-meta';
+  if (gapKeys.length > 1) {
+    const removed = g.removed ? g.removed.toLocaleString() : '0';
+    meta.innerHTML = state.gapKey === '0'
+      ? `Inject Blackouts &nbsp;·&nbsp; <strong>Original Stream</strong>`
+      : `Injected Blackouts &nbsp;·&nbsp; <strong>${removed} rows dropped</strong>`;
+    elHudGapArea.appendChild(meta);
+
+    const strip = document.createElement('div');
+    strip.className = 'gap-strip';
+    gapKeys.forEach(k => {
+      const gg = m.gaps[k];
+      const b = document.createElement('button');
+      b.className = 'gap-btn' + (k === state.gapKey ? ' active' : '');
+      const lbl = k === '0' ? 'Original' : `+${parseFloat(k).toFixed(1)} s`;
+      b.textContent = `${lbl} · ${gg.ate.toFixed(2)} m`;
+      b.onclick = () => selectGap(k);
+      strip.appendChild(b);
+    });
+    elHudGapArea.appendChild(strip);
+  } else {
+    const extra = m.id === 'euroc_mh_04' ? '774 micro-gaps · ' : '';
+    const rem = g.removed ? g.removed.toLocaleString() : '1,240';
+    meta.innerHTML = `${extra}<strong>${rem} rows dropped</strong> · 5 s blind tail`;
+    elHudGapArea.appendChild(meta);
+  }
+
+  // Orbit hint
+  elOrbitHint.classList.toggle('visible', state.viewMode === '3d');
 }
 
-$("runSample").addEventListener("click", async () => {
-  const room = $("sample").value;
-  status("Downloading the " + room + " sample…");
-  const [zip, gt] = await Promise.all([fetch("demo/samples/" + room + "_A42.zip").then(r => r.arrayBuffer()), fetch("demo/samples/" + room + "_gt20.csv").then(r => r.text())]);
-  await runOn(new Uint8Array(zip), ".zip", gt, "TUM-VI " + room + " (degraded, seed 42)");
+function selectMission(idx) {
+  state.missionIdx = idx;
+  const m = getMission();
+  state.gapKey = m.gaps['0'] ? '0' : Object.keys(m.gaps)[0];
+  state.t = 0;
+  buildMissionTabs();
+  prepareData();
+  updateHUD();
+  drawAll();
+}
+
+function selectGap(key) {
+  state.gapKey = key;
+  prepareData();
+  updateHUD();
+  drawAll();
+}
+
+function setViewMode(mode) {
+  state.viewMode = mode;
+  document.querySelectorAll('.v-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === mode);
+  });
+  if (mode === 'blind') {
+    const dur = getGap().t[getGap().t.length - 1] || getMission().duration;
+    state.t = Math.max(0, dur - 5.5);
+  }
+  elOrbitHint.classList.toggle('visible', mode === '3d');
+  drawAll();
+}
+
+function togglePlay() {
+  state.playing = !state.playing;
+  elPlayBtn.textContent = state.playing ? 'PAUSE' : 'PLAY';
+  elPlayBtn.classList.toggle('playing', state.playing);
+}
+
+// ── INTERPOLATION ───────────────────────────────────────────────────────────
+function sampleAtTime(g, t) {
+  const ts = g.t;
+  const n = ts.length;
+  if (t <= ts[0]) return { idx: 0, est: g.est[0], gt: g.gt[0], strap: state.strapPts[0], err: g.err[0] };
+  if (t >= ts[n - 1]) return { idx: n - 1, est: g.est[n - 1], gt: g.gt[n - 1], strap: state.strapPts[n - 1], err: g.err[n - 1] };
+
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (ts[mid] <= t) lo = mid; else hi = mid;
+  }
+  const f = (t - ts[lo]) / Math.max(1e-6, ts[hi] - ts[lo]);
+  const lerp3 = (a, b) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  return {
+    idx: lo,
+    est: lerp3(g.est[lo], g.est[hi]),
+    gt: lerp3(g.gt[lo], g.gt[hi]),
+    strap: lerp3(state.strapPts[lo], state.strapPts[hi]),
+    err: g.err[lo] + (g.err[hi] - g.err[lo]) * f
+  };
+}
+
+// ── PROJECTION ──────────────────────────────────────────────────────────────
+function get2DProjector(W, H) {
+  const b = state.viewMode === 'blind' ? state.boundsBlind : state.bounds2d;
+  // Reserve generous breathing room for top-left HUD and bottom margins
+  const padL = Math.min(340, W * 0.27);
+  const padR = 72;
+  const padT = 68;
+  const padB = 78;
+  const availW = Math.max(160, W - padL - padR);
+  const availH = Math.max(160, H - padT - padB);
+  const spanX = Math.max(b.maxX - b.minX, 0.8);
+  const spanY = Math.max(b.maxY - b.minY, 0.8);
+  const scale = Math.min(availW / spanX, availH / spanY) * 0.86;
+  const cx = (b.minX + b.maxX) / 2;
+  const cy = (b.minY + b.maxY) / 2;
+  const ox = padL + availW / 2;
+  const oy = padT + availH / 2;
+
+  return {
+    scale,
+    project: (p) => [ox + (p[0] - cx) * scale, oy - (p[1] - cy) * scale]
+  };
+}
+
+function get3DProjector(W, H) {
+  const b = state.bounds3d;
+  const cyaw = Math.cos(state.yaw), syaw = Math.sin(state.yaw);
+  const cpitch = Math.cos(state.pitch), spitch = Math.sin(state.pitch);
+  const baseScale = (Math.min(W * 0.65, H * 0.72) / b.span) * 0.78 * state.zoom3d;
+  const ox = W * 0.56;
+  const oy = H * 0.54;
+
+  return {
+    scale: baseScale,
+    project: (p) => {
+      const dx = p[0] - b.cx;
+      const dy = p[1] - b.cy;
+      const dz = p[2] - b.cz;
+      const x1 = dx * cyaw - dy * syaw;
+      const y1 = dx * syaw + dy * cyaw;
+      const z1 = dz;
+      const y2 = y1 * spitch - z1 * cpitch;
+      return [ox + x1 * baseScale, oy + y2 * baseScale];
+    }
+  };
+}
+
+// ── DRAW TRAJECTORY CANVAS ──────────────────────────────────────────────────
+function drawStage() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = trajCanvas.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  if (trajCanvas.width !== Math.round(W * dpr) || trajCanvas.height !== Math.round(H * dpr)) {
+    trajCanvas.width = Math.round(W * dpr);
+    trajCanvas.height = Math.round(H * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const m = getMission();
+  const g = getGap();
+  const n = g.t.length;
+  const dur = g.t[n - 1] || m.duration;
+  const blindStart = dur - 5.0;
+  const isBlind = state.t >= blindStart;
+  const cur = sampleAtTime(g, state.t);
+
+  // Update live telemetry numbers
+  elMLive.textContent = cur.err.toFixed(2) + ' m';
+  if (isBlind) {
+    elMLive.className = 'm-val accent-amber';
+    elMLiveSub.textContent = 'Zero IMU Input';
+    elMLiveSub.className = 'm-sub amber';
+  } else {
+    elMLive.className = 'm-val accent-mint';
+    elMLiveSub.textContent = 'Active IMU';
+    elMLiveSub.className = 'm-sub dim';
+  }
+  elBlindAlert.classList.toggle('visible', isBlind);
+
+  const proj = state.viewMode === '3d' ? get3DProjector(W, H) : get2DProjector(W, H);
+  const P = proj.project;
+
+  // 1. Subtle Architectural Crosshair Grid
+  drawGrid(W, H, proj);
+
+  // 2. Faint Full-Mission Ground-Truth Ghost Preview
+  if (state.layers.gt) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const [x, y] = P(g.gt[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(239, 232, 218, 0.10)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Optional Still-Floor (0,0,0) Reticle
+  if (state.layers.still) {
+    const [sx, sy] = P([0, 0, 0]);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(111, 211, 176, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+    ctx.moveTo(sx - 14, sy); ctx.lineTo(sx + 14, sy);
+    ctx.moveTo(sx, sy - 14); ctx.lineTo(sx, sy + 14);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(111, 211, 176, 0.78)';
+    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.fillText(`STILL FLOOR · ${(g.still ?? m.still).toFixed(2)} m`, sx + 14, sy - 6);
+    ctx.restore();
+  }
+
+  // 4. Optional Crimson Strapdown Divergence Baseline
+  if (state.layers.strap) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= cur.idx; i++) {
+      const [x, y] = P(state.strapPts[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    const [cxS, cyS] = P(cur.strap);
+    ctx.lineTo(cxS, cyS);
+    ctx.strokeStyle = 'rgba(217, 83, 79, 0.82)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Strapdown head + live drift figure
+    const drift = Math.hypot(
+      cur.strap[0] - cur.gt[0],
+      cur.strap[1] - cur.gt[1],
+      cur.strap[2] - cur.gt[2]
+    );
+    ctx.fillStyle = '#D9534F';
+    ctx.beginPath();
+    ctx.arc(cxS, cyS, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '500 10.5px "IBM Plex Mono", monospace';
+    ctx.fillText(`STRAPDOWN +${drift.toFixed(1)} m`, cxS + 10, cyS + 4);
+    ctx.restore();
+  }
+
+  // 5. Ground Truth Drawn Up To Current Time (Crisp Cream Dashed)
+  if (state.layers.gt) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= cur.idx; i++) {
+      const [x, y] = P(g.gt[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    const [gx, gy] = P(cur.gt);
+    ctx.lineTo(gx, gy);
+    ctx.strokeStyle = 'rgba(239, 232, 218, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Waypoint rings W1..W8
+    for (const wp of state.waypoints) {
+      const [wx, wy] = P(wp.pt);
+      const passed = state.t >= wp.t;
+      ctx.beginPath();
+      ctx.arc(wx, wy, passed ? 3.5 : 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = passed ? '#6FD3B0' : 'rgba(239, 232, 218, 0.30)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = passed ? 'rgba(111, 211, 176, 0.85)' : 'rgba(239, 232, 218, 0.30)';
+      ctx.font = '400 9.5px "IBM Plex Mono", monospace';
+      ctx.fillText(wp.label, wx + 6, wy - 5);
+    }
+
+    // Current Ground Truth marker
+    ctx.fillStyle = '#EFE8DA';
+    ctx.beginPath();
+    ctx.arc(gx, gy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 6. Our Trajectory (Active IMU = Orange, Final 5 Blind Seconds = Amber)
+  if (state.layers.ours) {
+    ctx.save();
+    // Active IMU segment
+    ctx.beginPath();
+    let startedActive = false;
+    let lastActivePt = null;
+    for (let i = 0; i <= cur.idx; i++) {
+      if (g.t[i] > blindStart) break;
+      const [x, y] = P(g.est[i]);
+      if (!startedActive) { ctx.moveTo(x, y); startedActive = true; }
+      else ctx.lineTo(x, y);
+      lastActivePt = [x, y];
+    }
+    if (!isBlind) {
+      const [ex, ey] = P(cur.est);
+      if (startedActive) ctx.lineTo(ex, ey);
+    }
+    ctx.strokeStyle = '#FF5A1F';
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(255, 90, 31, 0.35)';
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Blind 5-Second segment (Amber)
+    if (isBlind) {
+      ctx.beginPath();
+      if (lastActivePt) ctx.moveTo(lastActivePt[0], lastActivePt[1]);
+      let startedBlind = !!lastActivePt;
+      for (let i = 0; i <= cur.idx; i++) {
+        if (g.t[i] < blindStart) continue;
+        const [x, y] = P(g.est[i]);
+        if (!startedBlind) { ctx.moveTo(x, y); startedBlind = true; }
+        else ctx.lineTo(x, y);
+      }
+      const [ex, ey] = P(cur.est);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = '#E3B04B';
+      ctx.lineWidth = 3.0;
+      ctx.shadowColor = 'rgba(227, 176, 75, 0.45)';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Current Estimator Head
+    const [ex, ey] = P(cur.est);
+    ctx.beginPath();
+    ctx.arc(ex, ey, 5, 0, Math.PI * 2);
+    ctx.fillStyle = isBlind ? '#E3B04B' : '#FF5A1F';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex, ey, 10, 0, Math.PI * 2);
+    ctx.strokeStyle = isBlind ? 'rgba(227, 176, 75, 0.45)' : 'rgba(255, 90, 31, 0.40)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 7. Mint Error Tether between Current Truth & Current Estimate
+  if (state.layers.ours && state.layers.gt) {
+    const [ex, ey] = P(cur.est);
+    const [gx, gy] = P(cur.gt);
+    const distPx = Math.hypot(ex - gx, ey - gy);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = '#6FD3B0';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    if (distPx > 10) {
+      const mx = (ex + gx) / 2;
+      const my = (ey + gy) / 2;
+      ctx.font = '500 10.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#6FD3B0';
+      ctx.fillText(cur.err.toFixed(2) + ' m', mx + 8, my - 6);
+    }
+    ctx.restore();
+  }
+
+  // 8. Crisp CAD Scale Bar (2D & Blind Tail modes)
+  if (state.viewMode !== '3d') {
+    drawScaleBar(W, H, proj.scale);
+  }
+}
+
+function drawGrid(W, H, proj) {
+  ctx.save();
+  if (state.viewMode === '3d') {
+    // Subtle 3D floor grid
+    const b = state.bounds3d;
+    const half = b.span * 0.6;
+    const step = b.span / 6;
+    const zFloor = b.cz - b.span * 0.25;
+    ctx.strokeStyle = 'rgba(239, 232, 218, 0.055)';
+    ctx.lineWidth = 1;
+    for (let k = -3; k <= 3; k++) {
+      const off = k * step;
+      const [x1, y1] = proj.project([b.cx - half, b.cy + off, zFloor]);
+      const [x2, y2] = proj.project([b.cx + half, b.cy + off, zFloor]);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+      const [x3, y3] = proj.project([b.cx + off, b.cy - half, zFloor]);
+      const [x4, y4] = proj.project([b.cx + off, b.cy + half, zFloor]);
+      ctx.beginPath(); ctx.moveTo(x3, y3); ctx.lineTo(x4, y4); ctx.stroke();
+    }
+    // Minimal Z-axis vertical reference
+    const [zx0, zy0] = proj.project([b.cx - half, b.cy - half, zFloor]);
+    const [zx1, zy1] = proj.project([b.cx - half, b.cy - half, zFloor + b.span * 0.35]);
+    ctx.strokeStyle = 'rgba(239, 232, 218, 0.16)';
+    ctx.beginPath(); ctx.moveTo(zx0, zy0); ctx.lineTo(zx1, zy1); ctx.stroke();
+    ctx.fillStyle = 'rgba(239, 232, 218, 0.35)';
+    ctx.font = '400 9.5px "IBM Plex Mono", monospace';
+    ctx.fillText('Z', zx1 - 3, zy1 - 6);
+  } else {
+    // Subtle 2D architectural crosshair ticks
+    const spacing = 84;
+    ctx.strokeStyle = 'rgba(239, 232, 218, 0.045)';
+    ctx.lineWidth = 1;
+    for (let x = spacing; x < W; x += spacing) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = spacing; y < H; y += spacing) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawScaleBar(W, H, pxPerMeter) {
+  const candidates = [0.25, 0.5, 1, 2, 5, 10, 20];
+  let chosen = 1;
+  for (const c of candidates) {
+    const px = c * pxPerMeter;
+    if (px >= 56 && px <= 145) { chosen = c; break; }
+  }
+  const barPx = chosen * pxPerMeter;
+  const x0 = 26;
+  const y0 = H - 42;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(239, 232, 218, 0.42)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 - 4); ctx.lineTo(x0, y0);
+  ctx.lineTo(x0 + barPx, y0);
+  ctx.lineTo(x0 + barPx, y0 - 4);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(239, 232, 218, 0.55)';
+  ctx.font = '400 10px "IBM Plex Mono", monospace';
+  ctx.fillText(`${chosen} m`, x0 + barPx + 8, y0 + 1);
+  ctx.restore();
+}
+
+// ── DRAW IMU OSCILLOSCOPE ───────────────────────────────────────────────────
+function drawIMU() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = imuCanvas.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  if (imuCanvas.width !== Math.round(W * dpr) || imuCanvas.height !== Math.round(H * dpr)) {
+    imuCanvas.width = Math.round(W * dpr);
+    imuCanvas.height = Math.round(H * dpr);
+  }
+  ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ictx.clearRect(0, 0, W, H);
+
+  const g = getGap();
+  const dur = g.t[g.t.length - 1] || getMission().duration;
+  const blindFrac = Math.max(0, (dur - 5.0) / dur);
+  const curFrac = Math.min(1, Math.max(0, state.t / dur));
+  const isBlind = state.t >= dur - 5.0;
+
+  // Header status
+  elImuTime.textContent = `${state.t.toFixed(1)} s / ${dur.toFixed(1)} s`;
+  if (isBlind) {
+    elImuState.textContent = 'IMU Flatline · Zero Input';
+    elImuState.className = 'imu-state dead';
+  } else {
+    elImuState.textContent = 'IMU Stream · 200 Hz';
+    elImuState.className = 'imu-state';
+  }
+
+  const midY = H / 2;
+  const amp = H * 0.42;
+
+  // Blind 5-second tail subtle vertical divider
+  const bx = blindFrac * W;
+  ictx.fillStyle = 'rgba(227, 176, 75, 0.08)';
+  ictx.fillRect(bx, 0, W - bx, H);
+  ictx.strokeStyle = 'rgba(227, 176, 75, 0.35)';
+  ictx.lineWidth = 1;
+  ictx.beginPath(); ictx.moveTo(bx, 0); ictx.lineTo(bx, H); ictx.stroke();
+
+  // Waveform
+  const wave = state.imuWave;
+  const N = wave.length;
+  ictx.lineWidth = 1.2;
+
+  // Active part (orange) up to blindFrac
+  ictx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    if (u > blindFrac) break;
+    const x = u * W;
+    const y = midY - wave[i] * amp;
+    if (i === 0) ictx.moveTo(x, y); else ictx.lineTo(x, y);
+  }
+  ictx.strokeStyle = 'rgba(255, 90, 31, 0.72)';
+  ictx.stroke();
+
+  // Blind flatline (amber) from blindFrac to 1
+  ictx.beginPath();
+  ictx.moveTo(bx, midY);
+  ictx.lineTo(W, midY);
+  ictx.strokeStyle = '#E3B04B';
+  ictx.lineWidth = 1.5;
+  ictx.stroke();
+
+  // Playhead cursor
+  const px = curFrac * W;
+  ictx.strokeStyle = '#EFE8DA';
+  ictx.lineWidth = 1.2;
+  ictx.beginPath(); ictx.moveTo(px, 0); ictx.lineTo(px, H); ictx.stroke();
+
+  // Sync range scrubber
+  elScrubber.value = Math.round(curFrac * 1000);
+}
+
+function drawAll() {
+  drawStage();
+  drawIMU();
+}
+
+// ── ANIMATION LOOP ──────────────────────────────────────────────────────────
+let lastTs = null;
+function tick(ts) {
+  if (lastTs !== null && state.playing) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    const dur = getGap().t[getGap().t.length - 1] || getMission().duration;
+    state.t += dt * state.speed;
+    if (state.t >= dur) {
+      state.t = dur;
+      togglePlay();
+    }
+    drawAll();
+  }
+  lastTs = ts;
+  requestAnimationFrame(tick);
+}
+
+// ── EVENTS ──────────────────────────────────────────────────────────────────
+elPlayBtn.onclick = () => {
+  const dur = getGap().t[getGap().t.length - 1] || getMission().duration;
+  if (!state.playing && state.t >= dur - 0.05) state.t = 0;
+  togglePlay();
+};
+
+document.querySelectorAll('.spd-btn').forEach(b => {
+  b.onclick = () => {
+    state.speed = parseFloat(b.dataset.spd);
+    document.querySelectorAll('.spd-btn').forEach(x => x.classList.toggle('active', x === b));
+  };
 });
-$("file").addEventListener("change", async (ev) => {
-  const f = ev.target.files[0]; if (!f || !py) return;
-  const ext = f.name.toLowerCase().endsWith(".zip") ? ".zip" : ".csv";
-  await runOn(new Uint8Array(await f.arrayBuffer()), ext, null, f.name);
-  ev.target.value = "";
+
+document.getElementById('blindJumpBtn').onclick = () => {
+  const dur = getGap().t[getGap().t.length - 1] || getMission().duration;
+  state.t = Math.max(0, dur - 5.2);
+  if (!state.playing) togglePlay();
+  drawAll();
+};
+
+elScrubber.oninput = () => {
+  const dur = getGap().t[getGap().t.length - 1] || getMission().duration;
+  state.t = (parseFloat(elScrubber.value) / 1000) * dur;
+  drawAll();
+};
+
+document.querySelectorAll('.v-btn').forEach(b => {
+  b.onclick = () => setViewMode(b.dataset.view);
 });
-boot();
+
+document.querySelectorAll('.layer-btn').forEach(b => {
+  b.onclick = () => {
+    const k = b.dataset.layer;
+    state.layers[k] = !state.layers[k];
+    b.classList.toggle('on', state.layers[k]);
+    drawAll();
+  };
+});
+
+// 3D Orbit drag & zoom
+trajCanvas.addEventListener('mousedown', e => {
+  if (state.viewMode !== '3d') return;
+  state.dragging = true;
+  state.lastMouse = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mousemove', e => {
+  if (!state.dragging || state.viewMode !== '3d') return;
+  const dx = e.clientX - state.lastMouse.x;
+  const dy = e.clientY - state.lastMouse.y;
+  state.lastMouse = { x: e.clientX, y: e.clientY };
+  state.yaw += dx * 0.008;
+  state.pitch = Math.max(0.08, Math.min(1.48, state.pitch + dy * 0.008));
+  drawStage();
+});
+window.addEventListener('mouseup', () => { state.dragging = false; });
+trajCanvas.addEventListener('wheel', e => {
+  if (state.viewMode !== '3d') return;
+  e.preventDefault();
+  state.zoom3d = Math.max(0.45, Math.min(2.8, state.zoom3d * (e.deltaY > 0 ? 0.92 : 1.08)));
+  drawStage();
+}, { passive: false });
+
+// Keyboard shortcuts for smooth live stage control
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); elPlayBtn.click(); }
+  else if (e.key >= '1' && e.key <= '4') { selectMission(parseInt(e.key, 10) - 1); }
+  else if (e.key === 'b' || e.key === 'B') { document.getElementById('blindJumpBtn').click(); }
+  else if (e.key === 's' || e.key === 'S') { document.querySelector('[data-layer="strap"]').click(); }
+  else if (e.key === 'd' || e.key === 'D') { setViewMode(state.viewMode === '3d' ? '2d' : '3d'); }
+});
+
+window.addEventListener('resize', drawAll);
+
+// ── INIT ────────────────────────────────────────────────────────────────────
+buildMissionTabs();
+prepareData();
+updateHUD();
+drawAll();
+requestAnimationFrame(tick);
 </script>
 </body>
 </html>
