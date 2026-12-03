@@ -12,7 +12,8 @@ Writes exactly one pose per input row, in input order, duplicated and blind rows
     "<sec>.<9-digit ns> tx ty tz qx qy qz qw"   (TUM format, metres, unit quaternion, world frame with z up)
 Python + NumPy only; one thread; no network, no other files, no randomness. Never exits without a valid output file.
 
-Method (Phase 3 freeze report, sections 3 and 12; submission configuration V5P4, with the Phase 5 changes of v1.1.0): uniform
+Method (Phase 3 freeze report, sections 3 and 12; submission configuration V5P4, with the Phase 5 changes of v1.1.0 and the
+attitude changes of v1.2.0 listed at the end of this paragraph): uniform
 slot grid with invalid slots for dropped, zero, NaN and stuck rows; the trailing invalid run is the blind window; integrated-
 random-walk gravity smoother with a gap-length-squared rotation-uncertainty law on 12.5 Hz block means (time constant 3 s; on the
 hand-held path the final attitude is recomputed with 24 s when the gyro bias is constant and the gyro is clean - residual constant
@@ -25,12 +26,18 @@ the ground reaction), gap-scaled accelerometer-bias variance; radius guard on th
 the hand-held smoother on the same rows -> hand-held solution); when the rotor solution passes it and spans a large workspace
 (radius >= 1.7 m) it is smoothed again with a steady drag-row offset, kept only if it passes the same guard (else the first
 rotor solution is used); blind window: rotor = damped velocity (0.5 s), hand-held = the smoother's own prediction, orientation
-held.
+held. v1.2.0 (rotor path only; the hand-held path is unchanged): the tilt correction is applied incrementally (a path-ordered
+product of small shortest-arc rotations per 2048 slots) instead of one pointwise shortest arc, which removed the spurious heading
+change the pointwise correction adds whenever the tilt error moves (its holonomy), also inside the bias iterations; the rest
+detector drops the windows that a moving gyro cluster vetoed instead of rejecting the whole cluster; two Gauss-Newton iterations
+for the bias spline.
 
 Memory: the program streams. Raw samples are kept as int32 multiples of 1e-6 (lossless for the official 6-decimal format) on
 the slot grid; every full-rate quantity (gap-filled and bridged signals, strapdown attitude, rotated specific force, filtered
-gyro) is regenerated chunk by chunk when needed; smoothers keep sqrt(K) checkpoints; drag rows are stored for flight blocks
-only; on long inputs the block times are recomputed on demand and the smoother re-derives its predictions (same values); the
+gyro) is regenerated chunk by chunk when needed (the strapdown prefix product runs in component-major layout); smoothers keep
+sqrt(K) checkpoints; the 17-state rotor smoother keeps only filtered states with packed (upper-triangle) covariances and
+re-derives its predictions (same values); drag rows are stored for flight blocks only; on long inputs the block times are
+recomputed on demand; the
 input is read again to write the output, so no per-row array outlives the parse (except the row -> slot map when the input's
 timestamps are not monotonic)."""
 import os, sys
@@ -40,10 +47,11 @@ import math, zlib
 import numpy as np
 import numpy.fft                                  # loaded with NumPy, not lazily inside the estimation
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 G = 9.81
 CFG = dict(k2=0.25, gate=0.035, thr_hand=2.0e-3, health=0.9, lam2=3.0, knot=20.0, gap_ref=2.0, dec_rotor=8, dec_hand=2, guard=12.0, gs_dec=16,
-           rest_frac=0.5, rest_gate=0.06, switch_r=1.7, clean_mu=0.002, clean_sw=0.04)
+           rest_frac=0.5, rest_gate=0.06, switch_r=1.7, clean_mu=0.002, clean_sw=0.04,
+           att_incr=1, att_incr_iter=1, att_incr_blk=2048, att_iters=2, rest_robust=1)       # v1.2 attitude package
 K_DRAG = 0.1873                                   # rotor-drag coefficient [1/s]: mean of 11 per-flight fits (Phase 2)
 ROTOR = (20.0, 2.0, 0.3, 1.0, 20.0, 0.1)          # spring-damper prior: T_p [s], tau_v [s], tau_a [s], sigma_a, tau_b [s], sigma_b
 MATERN = (1.0, 2.0, 20.0, 0.1)                    # Matern-5/2 prior: ell [s], sigma_p [m], tau_b [s], sigma_b
@@ -54,7 +62,6 @@ EZ = np.array([0.0, 0.0, 1.0])
 CH = 2048                                         # slots per chunk of every streaming pass (a multiple of all block sizes)
 SCALE = 1e6                                       # raw values are int32 multiples of 1 / SCALE
 SENT = -2 ** 31                                   # raw-value sentinel: missing slot, NaN / inf or |value| >= 2147
-TRACE = None                                      # tests set a dict here to receive intermediate results
 PROF = None                                       # tools/measure.py sets a list here to receive per-stage time and heap
 
 def log(msg):
@@ -68,31 +75,56 @@ def _mark(name):
 # =============================================================================================== quaternions (x, y, z, w)
 def qmul(a, b):
     ax, ay, az, aw = a[..., 0], a[..., 1], a[..., 2], a[..., 3]; bx, by, bz, bw = b[..., 0], b[..., 1], b[..., 2], b[..., 3]
-    return np.stack([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
-                     aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz], -1)
+    out = np.empty(np.broadcast_shapes(a.shape, b.shape))                # = np.stack of the four components (same arithmetic)
+    t = aw * bx; t += ax * bw; t += ay * bz; t -= az * by; out[..., 0] = t
+    t = aw * by; t -= ax * bz; t += ay * bw; t += az * bx; out[..., 1] = t
+    t = aw * bz; t += ax * by; t -= ay * bx; t += az * bw; out[..., 2] = t
+    t = aw * bw; t -= ax * bx; t -= ay * by; t -= az * bz; out[..., 3] = t
+    return out
+def _cross(a, b):
+    """= np.cross for (..., 3) arrays (the same products and differences, without np.cross's axis bookkeeping)."""
+    a0, a1, a2 = a[..., 0], a[..., 1], a[..., 2]; b0, b1, b2 = b[..., 0], b[..., 1], b[..., 2]
+    out = np.empty(np.broadcast_shapes(a.shape, b.shape)); out[..., 0] = a1 * b2 - a2 * b1; out[..., 1] = a2 * b0 - a0 * b2; out[..., 2] = a0 * b1 - a1 * b0
+    return out
+try:                                                                    # LAPACK gesv without np.linalg.solve's per-call checks
+    from numpy.linalg import _umath_linalg as _UL
+    def _solve(a, b): return (_UL.solve1 if b.ndim == 1 else _UL.solve)(a, b, signature="dd->d")
+    assert np.array_equal(_solve(np.array([[2.0, 1.0], [1.0, 3.0]]), np.array([1.0, 2.0])), np.linalg.solve(np.array([[2.0, 1.0], [1.0, 3.0]]), np.array([1.0, 2.0])))
+except Exception:                                                       # noqa: BLE001 - any NumPy without it: the public routine
+    _solve = np.linalg.solve
 def qinv(q): return q * np.array([-1.0, -1.0, -1.0, 1.0])
 def qrot(q, v):
-    u = q[..., :3]; w = q[..., 3:4]; c = np.cross(u, v); return v + 2 * w * c + 2 * np.cross(u, c)
+    u = q[..., :3]; w = q[..., 3:4]; c = _cross(u, v); return v + 2 * w * c + 2 * _cross(u, c)
 def qexp(rv):
     th = np.linalg.norm(rv, axis=-1, keepdims=True); k = np.where(th > 1e-9, np.sin(th / 2) / np.maximum(th, 1e-12), 0.5)
     return np.concatenate([rv * k, np.cos(th / 2)], -1)
 def qlog(q):
     q = q * np.where(q[..., 3:4] < 0, -1.0, 1.0); n = np.linalg.norm(q[..., :3], axis=-1, keepdims=True)
     return q[..., :3] * np.where(n > 1e-9, 2 * np.arctan2(n, q[..., 3:4]) / np.maximum(n, 1e-12), 2.0)
-def qcumprod(dq):
-    """Inclusive prefix product (Hillis-Steele, renormalised at every level)."""
-    out = dq.copy(); s = 1
-    while s < len(out):
-        out[s:] = qmul(out[:-s], out[s:]); out /= np.linalg.norm(out, axis=1, keepdims=True); s *= 2
-    return out
+def _qscan(X):
+    """In-place inclusive prefix product of the quaternions in the columns of X (4 x n, components x, y, z, w; Hillis-Steele in
+    component-major layout), normalised once at the end: products of unit quaternions stay unit to rounding."""
+    n = X.shape[1]; s = 1
+    while s < n:
+        ax, ay, az, aw = X[0, :-s], X[1, :-s], X[2, :-s], X[3, :-s]; bx, by, bz, bw = X[0, s:], X[1, s:], X[2, s:], X[3, s:]
+        r0 = aw * bx; r0 += ax * bw; r0 += ay * bz; r0 -= az * by
+        r1 = aw * by; r1 -= ax * bz; r1 += ay * bw; r1 += az * bx
+        r2 = aw * bz; r2 += ax * by; r2 -= ay * bx; r2 += az * bw
+        r3 = aw * bw; r3 -= ax * bx; r3 -= ay * by; r3 -= az * bz
+        X[0, s:] = r0; X[1, s:] = r1; X[2, s:] = r2; X[3, s:] = r3; del r0, r1, r2, r3; s *= 2
+    nn = X[0] * X[0]; nn += X[1] * X[1]; nn += X[2] * X[2]; nn += X[3] * X[3]; np.sqrt(nn, out=nn); X /= nn
+    return X
 def shortest_arc(u, v):
-    c = np.cross(u, v); d = np.sum(u * v, -1, keepdims=True); q = np.concatenate([c, 1.0 + d], -1)
-    return q / np.linalg.norm(q, axis=-1, keepdims=True)
+    c = _cross(u, v); d = np.sum(u * v, -1, keepdims=True); q = np.concatenate([c, 1.0 + d], -1); del c, d
+    q /= np.linalg.norm(q, axis=-1, keepdims=True); return q
 def rot_rows01(q):
     """Rows 0 and 1 of the rotation matrix of q (scalar last), normalised first; the formulas of scipy's Rotation.as_matrix."""
     q = q / np.linalg.norm(q, axis=1, keepdims=True); x, y, z, w = q[:, 0], q[:, 1], q[:, 2], q[:, 3]
-    x2, y2, z2, w2 = x * x, y * y, z * z, w * w; xy, zw, xz, yw, yz, xw = x * y, z * w, x * z, y * w, y * z, x * w
-    return np.stack([x2 - y2 - z2 + w2, 2 * (xy - zw), 2 * (xz + yw), 2 * (xy + zw), -x2 + y2 - z2 + w2, 2 * (yz - xw)], 1).reshape(-1, 2, 3)
+    out = np.empty((len(q), 6)); x2 = x * x; y2 = y * y; z2 = z * z; w2 = w * w   # the same sums and products, in place
+    c = x2 - y2; c -= z2; c += w2; out[:, 0] = c; c = -x2; c += y2; c -= z2; c += w2; out[:, 4] = c; del x2, y2, z2, w2
+    c = x * y; c -= z * w; c *= 2; out[:, 1] = c; c = x * y; c += z * w; c *= 2; out[:, 3] = c
+    c = x * z; c += y * w; c *= 2; out[:, 2] = c; c = y * z; c -= x * w; c *= 2; out[:, 5] = c
+    return out.reshape(-1, 2, 3)
 def _median(x, axis=None, inplace=False):
     """= np.median for NaN-free input (np.median would import numpy.ma, ~1.9 MB of heap, on its first call); inplace=True
     partitions a 1-D scratch array in place instead of copying it."""
@@ -103,13 +135,6 @@ def _median(x, axis=None, inplace=False):
         x.partition([k - 1, k] if n % 2 == 0 and n > 1 else k); return x[k] if n % 2 else (x[k - 1] + x[k]) / 2
     if n % 2: return np.take(np.partition(x, k, axis=axis), k, axis=axis)
     p = np.partition(x, [k - 1, k], axis=axis); return (np.take(p, k - 1, axis=axis) + np.take(p, k, axis=axis)) / 2
-def _percentile(x, q, inplace=False):
-    """= np.percentile(x, q) (method 'linear') for a NaN-free 1-D array, without np.percentile's import of numpy.ma."""
-    x = np.asarray(x, float); x = x if inplace else x.copy(); n = x.size; qq = np.true_divide(q, 100); v = (n - 1) * qq; lo = int(np.floor(v)); hi = lo + 1
-    if v >= n - 1: lo = hi = -1
-    if v < 0: lo = hi = 0
-    x.partition(sorted(set([0, n - 1, lo % n, hi % n]))); a = x[lo]; b = x[hi]; g = v - np.floor(v); d = b - a
-    return (b - d * (1 - g)) if g >= 0.5 else (a + d * g)
 def _med5(a, b, c, d, e):
     """Elementwise median of five arrays (= np.median of the five, which is the middle value)."""
     L = np.maximum(np.minimum(a, b), np.minimum(c, d)); H = np.minimum(np.maximum(a, b), np.maximum(c, d))
@@ -611,7 +636,7 @@ def thrust_lock_fill(D, win=10.0, span=3):
         return res
     for g in range(0, len(starts), span): out += group(starts[g:g + span])
     return float(_median(out)) if out else 1.0
-def rest_info(D, win=0.5, frac=0.05, gate=0.035, min_windows=3):
+def rest_info(D, win=0.5, frac=0.05, gate=0.035, min_windows=3, robust=False):
     """Genuine rest: clusters of >= 3 quiet 0.5 s windows whose gyro means agree. Returns (anchors [(time, bias)], mask)."""
     N = D.N0; fs = D.fs; mask = np.zeros(N, bool); n = max(8, int(win * fs)); m = N // n
     okw = D.valid[:m * n].reshape(m, n).all(1)
@@ -628,6 +653,10 @@ def rest_info(D, win=0.5, frac=0.05, gate=0.035, min_windows=3):
     for g in np.split(cand, np.where(np.diff(cand) > 4)[0] + 1):
         if len(g) < min_windows: continue
         Wg = np.stack([D.decode(int(i) * n, int(i) * n + n, "w") for i in g]); means = Wg.mean(1); spread = means.std(0).max(); allow = 1.0e-3 + 3.0 * gs[g].mean() / np.sqrt(n)
+        if robust and spread >= allow:                                  # v1.2: one window at the start of motion must not veto a genuine rest
+            gq = gs[g]; dev = np.abs(means - _median(means, 0)).max(1); keep = (dev < 1.0e-3 + 3.0 * gq / np.sqrt(n)) & (gq < 4.0 * _median(gq))
+            if keep.sum() >= min_windows:
+                g = g[keep]; means = means[keep]; spread = means.std(0).max(); allow = 1.0e-3 + 3.0 * gs[g].mean() / np.sqrt(n)
         if spread < allow:
             ti = g[:, None] * n + np.arange(n)[None, :]; out.append((float(t[ti].mean()), _median(means, 0))); mask[ti.ravel()] = True
     return out, mask
@@ -717,7 +746,7 @@ class GravitySmoother:
         return r
     def accum(self, xs, c0, x, valid):
         """Add the block sums over valid slots of x (rows c0..c0+len(x)-1, c0 a multiple of d) into xs."""
-        d = self.d; xv = np.nan_to_num(x) * valid[:, None]; pad = (-len(xv)) % d
+        d = self.d; xv = np.nan_to_num(x); xv *= valid[:, None]; pad = (-len(xv)) % d
         if pad: xv = np.concatenate([xv, np.zeros((pad, xv.shape[1]))])
         xs[c0 // d:c0 // d + len(xv) // d] += xv.reshape(-1, d, xv.shape[1]).sum(1)
     def smooth(self, xb, sig_m=1.5, inplace=False, r=None):
@@ -789,6 +818,29 @@ class Att:
     def q(self, ci):
         """Attitude of chunk ci only."""
         r = self.chunk(ci); return r[2]
+class AttIncr:
+    """v1.2: the same attitude as `att` in tilt, but the gravity correction is applied incrementally. The open-loop strapdown
+    can drift by several degrees of tilt; correcting it pointwise with one shortest-arc rotation adds a spurious heading change
+    whenever the tilt error moves around (the holonomy of the correction). Here the correction is accumulated sub-block by
+    sub-block (path-ordered product of small shortest arcs), so every applied correction is small and adds no heading."""
+    def __init__(self, att, blk=256):
+        self.att = att; self.F = att.F; self.bias = att.bias; self.sb = att.sb; self.carries = att.carries; F = self.F; N = F.N
+        self.blk = blk = max(8, min(CH, int(blk))); assert CH % blk == 0
+        nsub = (N + blk - 1) // blk; Ms = np.empty((nsub, 4)); M = np.array([0.0, 0.0, 0.0, 1.0]); j = 0
+        for ci in range(F.nch):
+            c0 = ci * CH; c1 = min(N, c0 + CH); gI = F.gs.to_slots(self.sb, c0, c1); gI /= np.linalg.norm(gI, axis=1, keepdims=True)
+            for b0 in range(c0, c1, blk):
+                Ms[j] = M; e = min(c1, b0 + blk) - 1 - c0; gn = qrot(M[None], gI[e:e + 1])[0]
+                qe = shortest_arc(gn[None], EZ[None])[0]; M = qmul(qe[None], M[None])[0]; M /= np.linalg.norm(M); j += 1
+        self.Ms = Ms
+    def chunk(self, ci):
+        F = self.F; c0 = ci * CH; c1 = min(F.N, c0 + CH); qg = F.strap(c0, c1, self.bias, self.carries[ci])
+        gI = F.gs.to_slots(self.sb, c0, c1); gn = np.linalg.norm(gI, axis=1, keepdims=True); gI /= gn
+        Mrow = self.Ms[c0 // self.blk][None] if (c1 - 1) // self.blk == c0 // self.blk else self.Ms[np.arange(c0, c1) // self.blk]; gI = qrot(Mrow, gI)
+        qc = qmul(shortest_arc(gI, np.broadcast_to(EZ, gI.shape)), Mrow); del gI, Mrow; q = qmul(qc, qg); del qg; q /= np.linalg.norm(q, axis=1, keepdims=True)
+        return c0, c1, q, qc, gn[:, 0]                                  # qc = the total (path-ordered) correction
+    def q(self, ci):
+        return self.chunk(ci)[2]
 class Front:
     def __init__(self, D, tau_g=TAU_G):
         self.D = D; N = D.N0; self.N = N; self.fs = D.fs; self.t = D.t; self.valid = D.valid[:N]; self.nch = (N + CH - 1) // CH
@@ -804,8 +856,11 @@ class Front:
         """Strapdown attitude of slots c0..c1-1 (fbs.integrate_gyro of wf - bias) from the attitude at c0 - 1 (carry)."""
         t = self.t
         s0 = max(0, c0 - 1); w = self.wf(s0, c1); w -= bias(t, s0, c1); h = w[:-1] + w[1:]; del w
-        h *= 0.5; h *= np.diff(t[s0:c1])[:, None]; dq = qexp(h); del h                            # = qexp(0.5 (w_k-1 + w_k) dt_k)
-        out = qcumprod(np.concatenate([np.array([[0, 0, 0, 1.0]]) if c0 == 0 else carry[None], dq], 0)); del dq
+        h *= 0.5; h *= np.diff(t[s0:c1])[:, None]                                                    # dq = qexp(0.5 (w_k-1 + w_k) dt_k)
+        n = len(h); X = np.empty((4, n + 1)); X[:, 0] = (0.0, 0.0, 0.0, 1.0) if c0 == 0 else carry
+        th = np.sqrt(np.einsum("ij,ij->i", h, h)); k = np.where(th > 1e-9, np.sin(th / 2) / np.maximum(th, 1e-12), 0.5)
+        X[:3, 1:] = (h * k[:, None]).T; X[3, 1:] = np.cos(th / 2); del h, th, k
+        out = _qscan(X).T.copy(); del X
         return out if c0 == 0 else out[1:]
     def attitude(self, bias, ii=False, rf=False, gn=False, aq=True):
         """One pass of the reference's attitude(): strapdown, gravity in the gyro-integrated frame, tilt correction. Returns the
@@ -816,6 +871,7 @@ class Front:
             c0 = ci * CH; c1 = min(N, c0 + CH); qg = self.strap(c0, c1, bias, carry); gsm.accum(xs, c0, qrot(qg, self.af(c0, c1)), self.valid[c0:c1]); return qg[-1].copy()
         for ci in range(self.nch): carries[ci] = prev; prev = s1(ci, prev)
         xs /= np.maximum(gsm.cnt, 1)[:, None]; sb = gsm.smooth(xs, 1.5, inplace=True); att = Att(self, bias, carries, sb); out = {}
+        if getattr(self, "incr_on", False): att = AttIncr(att, CFG.get("att_incr_blk", 2048))   # v1.2: inside the bias iterations too
         if not (ii or rf or gn): return att, out
         I = self.ii; J = I + self.step; nI = len(I); t = self.t
         if ii: Y = np.empty((nI, 2)); A5 = np.empty((nI, 2, 3)) if aq else None
@@ -830,7 +886,8 @@ class Front:
                 aJ, bJ = np.searchsorted(J, [c0, c1])
                 if bJ > aJ: Y[aJ:bJ] = -(qlog(qmul(qc[J[aJ:bJ] - c0], qinv(avail[aJ - p0:bJ - p0]))) / (t[J[aJ:bJ]] - t[I[aJ:bJ]])[:, None])[:, :2]
                 st["pend"] = avail[bJ - p0:].copy(); st["p0"] = bJ
-            if rf: gsm.accum(rs, c0, rot_rows01(q).reshape(-1, 6), self.valid[c0:c1])
+            if rf:                                                      # block sums never straddle the 512-slot pieces
+                for a0 in range(0, c1 - c0, 512): gsm.accum(rs, c0 + a0, rot_rows01(q[a0:a0 + 512]).reshape(-1, 6), self.valid[c0 + a0:min(c1, c0 + a0 + 512)])
             if gn:
                 sm = np.concatenate([st["small"], g[self.valid[c0:c1]]])
                 if len(sm) > keep: sm = np.partition(sm, keep - 1)[:keep]
@@ -902,6 +959,7 @@ class Front:
             beta = np.linalg.solve(Nm + Pn, rhs).reshape(K, 3); bias = bias.plus(("spline", t0, t1, knot, beta)); mx = 0.0
             for c0 in range(0, N, CH): mx = max(mx, float(np.abs(_basis_eval(t[c0:min(N, c0 + CH)], t0, t1, knot, beta)).max()))
             done = mx < tol
+        self.n_it = it
         return att, bias
 
 def gyro_noise(D, N):
@@ -1014,7 +1072,7 @@ class Meas:
                 wd = np.gradient(wl, axis=0) * D.fs_e; o = c0 - lo; wl, wd = wl[o:o + m], wd[o:o + m]
                 for i, e in enumerate(self.e):
                     for j in range(3):
-                        u_ = U[j]; h1 = np.zeros(n); h1[:m] = ((np.cross(wd, u_) + np.cross(wl, np.cross(wl, u_))) @ e) * mf; HL[fj, i, j] = _bs1(h1, d)[sel]
+                        u_ = U[j]; h1 = np.zeros(n); h1[:m] = ((_cross(wd, u_) + _cross(wl, _cross(wl, u_))) @ e) * mf; HL[fj, i, j] = _bs1(h1, d)[sel]
             for c0 in range(0, Ne, CH): sweep3(c0)
             del md
         s1, s2, nd = st2["s1"], st2["s2"], st2["nd"]
@@ -1037,7 +1095,7 @@ class Meas:
         c1 = float(max(c, 1)); return tab[c] / c1 / c1
 def _thrust_frame(zm):
     zb = zm / np.linalg.norm(zm); h = np.array([0, 1.0, 0]) if abs(zb[1]) < 0.9 else np.array([1.0, 0, 0])
-    e1 = np.cross(zb, h); e1 /= np.linalg.norm(e1); return zb, e1, np.cross(zb, e1)
+    e1 = _cross(zb, h); e1 /= np.linalg.norm(e1); return zb, e1, _cross(zb, e1)
 def _bs_table(val, d):
     """Block sum of where(mask, val, 0) over d slots for 0..d masked slots (NumPy's block sum of equal terms)."""
     return [float(np.array([val] * k + [0.0] * (d - k)).reshape(1, d).sum(1)[0]) for k in range(d + 1)]
@@ -1048,24 +1106,32 @@ def _rts(K, x0, P0, fwd, take):
     forward and smoothed backward (xs_k = xf_k + Pf_k A' Pp_{k+1}^-1 (xs_{k+1} - xp_{k+1})); take(k, xs) stores the output.
     On long inputs (K > 8192) and if fwd.pred exists (the prediction step that fwd itself uses), the re-run keeps only the
     filtered states and the backward pass recomputes the predictions from them (identical values, half the memory per step)."""
-    ck = max(16, int(math.sqrt(K))); cps = []; x, P = x0, P0; pred = getattr(fwd, "pred", None) if K > 8192 else None
+    ck = max(16, int(math.sqrt(K))); cps = []; x, P = x0, P0; n = P0.shape[0]; big = n > 8              # 17-state rotor model: heap-lean storage
+    pred = getattr(fwd, "pred", None) if big else None
+    if big:
+        iu = np.triu_indices(n); il = np.tril_indices(n, -1)
+        def pack(P): return P[iu]                                       # the filtered covariances are exactly symmetric
+        def unpack(p):
+            P = np.empty((n, n)); P[iu] = p; P[il] = P.T[il]; return P
+    else: pack = unpack = lambda P: P
     for k in range(K):
-        if k % ck == 0: cps.append((x, P))
+        if k % ck == 0: cps.append((x, pack(P)))
         _, _, x, P = fwd(x, P, k)
     xs = None; nxt = None
     for c in range(len(cps) - 1, -1, -1):
-        c0 = c * ck; c1 = min(K, c0 + ck); x, P = cps[c]; XP = []; PP = []; XF = []; PF = []
+        c0 = c * ck; c1 = min(K, c0 + ck); x, P = cps[c]; P = unpack(P); XP = []; PP = []; XF = []; PF = []
         for k in range(c0, c1):
-            xp, Pp, x, P = fwd(x, P, k); XF.append(x); PF.append(P)
+            xp, Pp, x, P = fwd(x, P, k); XF.append(x); PF.append(pack(P))
             if pred is None: XP.append(xp); PP.append(Pp)
-        del xp, Pp
+        del xp, Pp, P
         for j in range(c1 - c0 - 1, -1, -1):
             k = c0 + j
             if k == K - 1: xs = XF[j]
             else:
-                if pred is not None: xpn, Ppn = pred(XF[j], PF[j], k + 1)
+                Pf = unpack(PF[j])
+                if pred is not None: xpn, Ppn = pred(XF[j], Pf, k + 1)
                 else: xpn, Ppn = (XP[j + 1], PP[j + 1]) if j < c1 - c0 - 1 else nxt
-                xs = XF[j] + PF[j] @ (fwd.A(k + 1).T @ np.linalg.solve(Ppn, xs - xpn))
+                xs = XF[j] + Pf @ (fwd.A(k + 1).T @ _solve(Ppn, xs - xpn))
             take(k, xs)
         nxt = (XP[0], PP[0]) if pred is None else None; del XP, PP, XF, PF
 def _disc(F, Qc, u):
@@ -1078,21 +1144,22 @@ def smooth_hand(M, inplace=False):
     Returns p_k (K, 3), v_k (K, 3) at the block times M.bt."""
     F4, Qc4, P04, H4 = model_matern52(*MATERN); As, Qs = _disc(F4, Qc4, M.u); ix = M.ix; K = M.K; R = Meas.R
     ya, ca, cz, bk, tA, tZ = M.ya, M.ca, M.cz, M.bk, M.tabA, M.tabZ; h = H4; hz = np.array([0, 1.0, 0, 0]); Hb = np.vstack([h, hz]); z3 = np.zeros(3)
+    RA = [R(tA, c) for c in range(len(tA))]; RZ = [R(tZ, c) for c in range(len(tZ))]   # h = (0, 0, 1, 1): P h, h'P h, h x as sums
     def fwd(x, P, k):
         if k:
-            A = As[ix[k]]; xp = A @ x; Pp = A @ P @ A.T + Qs[ix[k]]; b = bk.get(k, 0.0)
+            A = As[ix[k]]; xp = A @ x; Pp = A @ P @ A.T; Pp += Qs[ix[k]]; b = bk.get(k, 0.0)
             if b > 0: Pp[3, 3] += b
         else: xp, Pp = x, P
         c_a = int(ca[k]); c_z = int(cz[k]); a_, z_ = c_a > 0, c_z > 0
-        if not (a_ or z_): return xp, Pp, xp, 0.5 * (Pp + Pp.T)
+        if not (a_ or z_): Pn = Pp + Pp.T; Pn *= 0.5; return xp, Pp, xp, Pn
         if a_ and not z_:
-            PH = Pp @ h; g = PH / (h @ PH + R(tA, c_a)); xn = xp + np.outer(g, ya[k] - h @ xp); Pn = Pp - np.outer(g, PH)
+            PH = Pp[:, 2] + Pp[:, 3]; g = PH / (PH[2] + PH[3] + RA[c_a]); g1 = g[:, None]; xn = ya[k] - (xp[2] + xp[3]); xn = g1 * xn; xn += xp; Pn = Pp - g1 * PH
         elif z_ and not a_:
-            PH = Pp @ hz; g = PH / (hz @ PH + R(tZ, c_z)); xn = xp - np.outer(g, hz @ xp); Pn = Pp - np.outer(g, PH)
+            PH = Pp[:, 1].copy(); g = PH / (PH[1] + RZ[c_z]); g1 = g[:, None]; xn = xp - g1 * xp[1]; Pn = Pp - g1 * PH
         else:
-            PH = Pp @ Hb.T; S = Hb @ PH; S[0, 0] += R(tA, c_a); S[1, 1] += R(tZ, c_z); Gt = np.linalg.solve(S, PH.T); Pn = Pp - PH @ Gt
+            PH = Pp @ Hb.T; S = Hb @ PH; S[0, 0] += RA[c_a]; S[1, 1] += RZ[c_z]; Gt = _solve(S, PH.T); Pn = Pp - PH @ Gt
             xn = xp + Gt.T @ (np.vstack([ya[k], z3]) - Hb @ xp)
-        return xp, Pp, xn, 0.5 * (Pn + Pn.T)
+        S = Pn + Pn.T; S *= 0.5; return xp, Pp, xn, S
     fwd.A = lambda k: As[ix[k]]; pk = ya if inplace else np.empty((K, 3)); vk = np.empty((K, 3))   # ya[k] is read before pk[k] is written
     def take(k, xs): pk[k] = xs[0]; vk[k] = xs[1]
     _rts(K, np.zeros((4, 3)), P04.copy(), fwd, take); return pk, vk
@@ -1103,26 +1170,34 @@ def smooth_rotor(M, drag=None):
     ya, HV, HL, YD, fidx, bk, ca, cd, cz, tA, tD, tZ = M.ya, M.HV, M.HL, M.YD, M.fidx, M.bk, M.ca, M.cd, M.cz, M.tabA, M.tabD, M.tabZ
     H = np.zeros((8, n))
     for j in range(3): H[j, 4 * j:4 * j + 4] = H4; H[5 + j, 4 * j + 1] = 1.0
-    H[3, 12] = 1.0; H[4, 13] = 1.0; rows3 = (np.array([3, 3, 3]), np.array([1, 5, 9])); rows4 = (np.array([4, 4, 4]), np.array([1, 5, 9]))
+    H[3, 12] = 1.0; H[4, 13] = 1.0; r34 = np.array([[3], [4]]); c159 = np.array([1, 5, 9]); rcache = {}; z3 = np.zeros(3)
     def pred(x, P, k):
-        A = As[ix[k]]; xp = A @ x; Pp = A @ P @ A.T + Qs[ix[k]]; b = bk.get(k, 0.0)
+        A = As[ix[k]]; xp = A @ x; Pp = A @ P @ A.T; Pp += Qs[ix[k]]; b = bk.get(k, 0.0)
         if b > 0: Pp[3, 3] += b; Pp[7, 7] += b; Pp[11, 11] += b
         return xp, Pp
+    def rvec(c_a, c_d, c_z):                                            # the measurement variances of a row pattern (cached)
+        m = 8 if c_z else 5; r = np.ones(m)
+        if c_a: r[:3] = R(tA, c_a)
+        if c_d: r[3:5] = R(tD, c_d)
+        if m == 8: r[5:] = R(tZ, c_z)
+        rcache[(c_a, c_d, c_z)] = r; return r
     def fwd(x, P, k):
         xp, Pp = pred(x, P, k) if k else (x, P)
         c_a = int(ca[k]); c_d = int(cd[k]); c_z = int(cz[k])
-        if not (c_a or c_d or c_z): return xp, Pp, xp, 0.5 * (Pp + Pp.T)
-        m = 8 if c_z else 5; Hk = H[:m].copy(); z = np.zeros(m); r = np.ones(m)
-        if c_a: z[:3] = ya[k]; r[:3] = R(tA, c_a)
-        else: Hk[:3] = 0.0
+        if not (c_a or c_d or c_z): Pn = Pp + Pp.T; Pn *= 0.5; return xp, Pp, xp, Pn
+        m = 8 if c_z else 5; Hk = H[:m].copy()
+        r = rcache.get((c_a, c_d, c_z)); r = rvec(c_a, c_d, c_z) if r is None else r
         if c_d:
-            j = int(fidx[k]); Hk[rows3] = HV[j, 0]; Hk[rows4] = HV[j, 1]; Hk[3, 14:] = HL[j, 0]; Hk[4, 14:] = HL[j, 1]; z[3:5] = YD[j]; r[3:5] = R(tD, c_d)
-        else: Hk[3:5] = 0.0
-        if m == 8: r[5:] = R(tZ, c_z)
-        PH = Pp @ Hk.T; S = Hk @ PH; S.flat[::m + 1] += r; Gt = np.linalg.solve(S, PH.T); Pn = Pp - PH @ Gt; xn = xp + (z - Hk @ xp) @ Gt
-        return xp, Pp, xn, 0.5 * (Pn + Pn.T)
+            j = int(fidx[k]); Hk[r34, c159] = HV[j]; Hk[3:5, 14:] = HL[j]
+            z = np.concatenate((ya[k] if c_a else z3, YD[j], z3)) if m == 8 else np.concatenate((ya[k] if c_a else z3, YD[j]))
+        else:
+            Hk[3:5] = 0.0; z = np.zeros(m)
+            if c_a: z[:3] = ya[k]
+        if not c_a: Hk[:3] = 0.0
+        PH = Pp @ Hk.T; S = Hk @ PH; S.ravel()[::m + 1] += r; Gt = _solve(S, PH.T); Pn = Pp - PH @ Gt; xn = z - Hk @ xp; xn = xn @ Gt; xn += xp
+        S = Pn + Pn.T; S *= 0.5; return xp, Pp, xn, S
     fwd.A = lambda k: As[ix[k]]; fwd.pred = pred; pk = np.empty((K, 3)); vk = np.empty((K, 3))
-    def take(k, xs): pk[k] = xs[[0, 4, 8]]; vk[k] = xs[[1, 5, 9]]
+    def take(k, xs): pk[k] = xs[0:9:4]; vk[k] = xs[1:10:4]
     _rts(K, np.zeros(n), P0, fwd, take); return pk, vk
 class BlockTimes:
     """Times of the smoother grid (fbs4._grid): the mean slot time of each block of d slots, the last block padded with
@@ -1185,16 +1260,18 @@ def estimate(src, k_drag=K_DRAG, force=None):
     if D.n_ok < 10 or D.n_distinct < 10: raise ValueError("fewer than 10 usable rows")
     D.medians(); _mark("parse+grid")
     ri = repair(D); _mark("repair")
-    lock = thrust_lock_fill(D); anchors, zm = rest_info(D, frac=CFG["rest_frac"], gate=CFG["rest_gate"]); D.set_zmask(zm); del zm; _mark("lock+rest")
-    rotor = lock < CFG["gate"] if force is None else force == "rotor"
+    lock = thrust_lock_fill(D); rotor = lock < CFG["gate"] if force is None else force == "rotor"
+    anchors, zm = rest_info(D, frac=CFG["rest_frac"], gate=CFG["rest_gate"], robust=bool(CFG.get("rest_robust", 0)) and rotor); D.set_zmask(zm); del zm; _mark("lock+rest")
     F = Front(D); base = Bias(base=(np.array([x[0] for x in anchors]), np.array([x[1] for x in anchors]))) if anchors else None
-    if base is None: att3, base, h = F.attitude5b(fit="const")
+    if base is None:
+        att3, base, h = F.attitude5b(fit="const")
     else: att3, _b, h = F.attitude5b(bias=base, fit=None)
     Dst = float("nan"); mu_n = float("inf"); coarse = False; long_g = False; _mark("front-const")
     def spline():
-        if h < CFG["health"]: return F.attitude6(Bias(arr=coarse_bias(D, F)), knot=CFG["knot"], lam2=CFG["lam2"], iters=10), True
-        return F.attitude6(base, knot=CFG["knot"], lam2=CFG["lam2"]), False
-    if rotor: (att, bias), coarse = spline(); mode = "spline"
+        if h < CFG["health"]: return F.attitude6(Bias(arr=coarse_bias(D, F)), knot=CFG["knot"], lam2=CFG["lam2"], iters=CFG.get("att_iters_coarse", 10), tol=CFG.get("att_tol", 3e-4)), True
+        return F.attitude6(base, knot=CFG["knot"], lam2=CFG["lam2"], lam0=CFG.get("lam0", 0.05), iters=CFG.get("att_iters", 6) if rotor else CFG.get("att_iters_hand", 6), tol=CFG.get("att_tol", 3e-4)), False
+    if rotor:
+        F.incr_on = bool(CFG.get("att_incr_iter", 0)); (att, bias), coarse = spline(); mode = "spline"; F.incr_on = False
     else:
         if h < CFG["health"]: Dst = float("inf")
         else:
@@ -1207,8 +1284,9 @@ def estimate(src, k_drag=K_DRAG, force=None):
         else: att, bias, mode = att3, base, "const"
         if mode == "const" and mu_n <= CFG["clean_mu"] and gyro_noise(D, F.N) <= CFG["clean_sw"]:   # clean gyro: slower gravity, less leaked motion
             F.gs = GravitySmoother(D, CFG["gs_dec"], TAU_G_HAND, CFG["k2"]); att, _o = F.attitude(bias); del _o; long_g = True
+    if rotor and CFG["att_incr"]: att = AttIncr(att, CFG["att_incr_blk"])   # v1.2
     del att3; F.ii = None; _mark("front-final")
-    F.gs.cache = {}; F.gs.cnt = F.gs.okb = F.gs.jblk = F.gs.jth = None; _CO.clear(); Mz = Meas(D, F, att, CFG["dec_rotor"] if rotor else CFG["dec_hand"], rotor, k_drag); D.A = None; _mark("measurements"); guard = False; steady = False; reverted = False; t = D.t
+    F.gs.cache = {}; F.gs.cnt = F.gs.okb = F.gs.jblk = F.gs.jth = None; _CO.clear(); Mz = Meas(D, F, att, CFG["dec_rotor"] if rotor else CFG["dec_hand"], rotor, k_drag); D.A = None; _CO.clear(); _mark("measurements"); guard = False; steady = False; reverted = False; t = D.t
     if rotor:
         pkh, vkh = smooth_hand(Mz); rh = radius(Mz.bt, pkh, vkh); del pkh, vkh; _mark("guard-hand")
         pk, vk = smooth_rotor(Mz); rr = radius(Mz.bt, pk, vk); bt = Mz.bt; lim = CFG["guard"] * max(rh, 1e-6)
@@ -1219,18 +1297,17 @@ def estimate(src, k_drag=K_DRAG, force=None):
         _mark("smoother-rotor")
         if rr > lim: guard = True; del pk, vk; Mz = Meas(D, F, att, CFG["dec_hand"], False, k_drag); D.A = None
     if not rotor or guard: pk, vk = smooth_hand(Mz, inplace=True); bt = Mz.bt; _mark("smoother-hand")
-    if TRACE is None: Mz = None
+    Mz = None
     _CO.clear()
     if not (np.isfinite(pk).all() and np.isfinite(vk).all() and np.isfinite(att.sb).all()): raise FloatingPointError("non-finite smoother output")
     is_rotor = rotor and not guard; sol = Solution(D, att, bt, pk, vk, is_rotor)
     info = dict(rotor_gate=bool(rotor), rotor=bool(is_rotor), guard=guard, steady_drag=steady, steady_reverted=reverted, long_gravity=long_g, lock=lock, mode=mode, D=Dst, h=h, coarse=coarse, n_tail=D.nt, L=D.L,
-                implausible=ri["implausible"], spikes_legacy=ri["spikes"], slots=D.N)
-    if TRACE is not None: TRACE.update(D=D, F=F, att=att, bias=bias, Mz=Mz, tk=bt.get(0, bt.K), pk=pk, vk=vk, anchors=anchors)
+                implausible=ri["implausible"], spikes_legacy=ri["spikes"], slots=D.N, att_it=getattr(F, "n_it", -1), n_anchor=len(anchors) if anchors else 0)
     return D, sol, info
 
 def write_output(path, src, D, sol):
     """Second read of the input: one pose per row, in input order."""
-    piece = 1024 if D.N <= 1 << 16 else 512                             # rows per renderer call (smaller on long inputs: less heap)
+    piece = 512                                                         # rows per renderer call (the renderer buffers are ~350 B per row)
     with open(path, "wb") as f:
         for ts, s, _ in D.rows(False):
             for a in range(0, len(ts), piece): f.write(_rows(sol, s[a:a + piece], ts[a:a + piece]))

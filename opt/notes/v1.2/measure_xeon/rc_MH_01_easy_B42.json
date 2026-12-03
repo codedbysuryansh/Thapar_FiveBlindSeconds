@@ -1,0 +1,77 @@
+{
+ "input": "/mnt/user-data/uploads/SamsungPRISM_FiveBlindSeconds/opt/cache/missions/MH_01_easy_B42.zip",
+ "rows": 35629,
+ "imu_seconds": 184.1,
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.13.18",
+  "processor": "x86_64",
+  "numpy": "2.5.3",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ },
+ "heap_MB": {
+  "after_imports": 2.37217,
+  "after_numpy": 2.910655,
+  "whole_program": 10.961192,
+  "interpreter": 13.010825
+ },
+ "stage_heap_MB": {
+  "start": 0.071103,
+  "parse+grid": 1.882492,
+  "repair": 1.901628,
+  "lock+rest": 2.043603,
+  "front-const": 2.007433,
+  "front-final": 2.37217,
+  "measurements": 2.347821,
+  "guard-hand": 2.1347,
+  "smoother-rotor": 2.135275,
+  "output": 1.80849
+ },
+ "maxrss_raw": 46320,
+ "run_s": {
+  "min": 0.8845752580000408,
+  "median": 0.9676354210000682,
+  "all": [
+   1.0861725280001338,
+   1.002837141999862,
+   0.9523185220000414,
+   0.9676354210000682,
+   0.8845752580000408
+  ]
+ },
+ "ms_per_imu_second": {
+  "min": 4.8048628897340615,
+  "median": 5.256031618685867
+ },
+ "stage_s": {
+  "parse+grid": 0.08607501100004811,
+  "repair": 0.01769610900009866,
+  "lock+rest": 0.02664798299974791,
+  "front-const": 0.04404384300005404,
+  "front-final": 0.14457876500000566,
+  "measurements": 0.084727434999877,
+  "guard-hand": 0.10745172200040543,
+  "smoother-rotor": 0.22461001399960878,
+  "output": 0.14794561600001543
+ },
+ "startup_s": {
+  "python_only": {
+   "min": 0.012270731000171509,
+   "median": 0.013994037999964348
+  },
+  "import_numpy": {
+   "min": 0.07534609899994393,
+   "median": 0.0802870460001941
+  },
+  "import_main": {
+   "min": 0.0784501379998801,
+   "median": 0.085484945999724
+  },
+  "end_to_end": {
+   "min": 1.0104559719998178,
+   "median": 1.1193303029999697
+  }
+ },
+ "end_to_end_ms_per_imu_second": 6.080012509505539
+}

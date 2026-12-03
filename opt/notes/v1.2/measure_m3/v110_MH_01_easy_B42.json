@@ -1,0 +1,77 @@
+{
+ "input": "/Users/suryanshsingh/SamsungPRISM_FiveBlindSeconds/data/phase4/inputs/MH_01_easy_B42.zip",
+ "rows": 35629,
+ "imu_seconds": 184.1,
+ "machine": {
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.7",
+  "processor": "arm",
+  "numpy": "2.5.4",
+  "cpu": "Apple M3 Pro"
+ },
+ "heap_MB": {
+  "after_imports": 2.632725,
+  "after_numpy": 3.135495,
+  "whole_program": 10.607411,
+  "interpreter": 12.416464
+ },
+ "stage_heap_MB": {
+  "start": 0.071175,
+  "parse+grid": 1.882151,
+  "repair": 1.902999,
+  "lock+rest": 2.045353,
+  "front-const": 2.042867,
+  "front-final": 2.565674,
+  "measurements": 2.518966,
+  "guard-hand": 2.392005,
+  "smoother-rotor": 2.632725,
+  "output": 2.116278
+ },
+ "maxrss_raw": 45252608,
+ "run_s": {
+  "min": 0.9515876669902354,
+  "median": 0.9560876669711433,
+  "all": [
+   0.9518411660101265,
+   0.9579636660055257,
+   0.9515876669902354,
+   0.9560876669711433,
+   0.9734660409740172
+  ]
+ },
+ "ms_per_imu_second": {
+  "min": 5.168862938567276,
+  "median": 5.193306175834564
+ },
+ "stage_s": {
+  "parse+grid": 0.053881334024481475,
+  "repair": 0.01413654099451378,
+  "lock+rest": 0.016042208997532725,
+  "front-const": 0.03915366600267589,
+  "front-final": 0.3256471250206232,
+  "measurements": 0.07283762498991564,
+  "guard-hand": 0.10999258398078382,
+  "smoother-rotor": 0.2354990000021644,
+  "output": 0.08383783302269876
+ },
+ "startup_s": {
+  "python_only": {
+   "min": 0.016910750011447817,
+   "median": 0.017072583956178278
+  },
+  "import_numpy": {
+   "min": 0.05360466701677069,
+   "median": 0.05439158296212554
+  },
+  "import_main": {
+   "min": 0.05590816598851234,
+   "median": 0.05648741696495563
+  },
+  "end_to_end": {
+   "min": 1.008639208972454,
+   "median": 1.0226651250268333
+  }
+ },
+ "end_to_end_ms_per_imu_second": 5.5549436449040375
+}

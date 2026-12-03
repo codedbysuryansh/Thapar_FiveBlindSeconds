@@ -1,0 +1,13 @@
+[
+{"main": "rc12/main.py", "python": "3.10.20", "numpy_imported": false, "peak_MB": 11.21, "retained_MB": 0.61}
+,
+{"main": "rc/main.py", "python": "3.10.20", "numpy_imported": false, "peak_MB": 10.64, "retained_MB": 0.59}
+,
+{"main": "rc12/main.py", "python": "3.12.7", "numpy_imported": true, "peak_MB": 11.26, "retained_MB": 0.45}
+,
+{"main": "rc/main.py", "python": "3.12.7", "numpy_imported": true, "peak_MB": 10.7, "retained_MB": 0.43}
+,
+{"main": "rc12/main.py", "python": "3.13.7", "numpy_imported": true, "peak_MB": 11.26, "retained_MB": 0.46}
+,
+{"main": "rc/main.py", "python": "3.13.7", "numpy_imported": true, "peak_MB": 10.7, "retained_MB": 0.44}
+]

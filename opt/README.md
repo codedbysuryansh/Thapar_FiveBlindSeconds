@@ -23,7 +23,7 @@ Nothing here is shipped, pushed or published. The submission package lives elsew
    - DEV2 (2001–2004) replicates DEV results before confirmation.
    - CONF (3001–3010) is used only for promotion decisions.
    - STRESS (cropped failure times, severity ×0.5 and ×1.5, ramp shapes) is used for robustness.
-   - S42 (the organisers' fixed seed) is reported and never selected on.
+   - S42 (the organisers' fixed seed) is reported and never selected on (in v1.2 it was used to diagnose the heading drift).
    All sets cover both column orders and all 17 sequences.
 5. **Tuned parameters are validated out of sample.** Use leave-one-environment-out (MH, V1, V2, TUM) for anything fitted
    to EuRoC. Hand-held parameters can only be left out at sequence level (TUM-VI has a single room), and this is stated
